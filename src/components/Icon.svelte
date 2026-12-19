@@ -1,6 +1,7 @@
 <script lang="ts" module>
   export type IconName =
     | 'quote'
+    | 'quote-fill'
     | 'more'
     | 'note'
     | 'speaker'
@@ -36,15 +37,13 @@
   aria-hidden="true"
 >
   {#if name === 'quote'}
-    <!-- quote.bubble.fill: a solid bubble with two closing quotes (”) cut out. -->
-    <path
-      fill="currentColor"
-      stroke="none"
-      fill-rule="evenodd"
-      d="M12 3.5C17.25 3.5 21 6.8 21 10.75S17.25 18 12 18C10.9 18 9.85 17.85 8.9 17.55C7.7 18.6 5.9 19.5 4.2 19.7C3.85 19.75 3.65 19.35 3.9 19.1C4.75 18.25 5.35 17.2 5.55 16.15C3.95 14.85 3 12.9 3 10.75C3 6.8 6.75 3.5 12 3.5Z
-         M9.35 7.7A1.6 1.6 0 0 1 10.95 9.3C10.95 12.1 9.59 13.38 7.83 13.78C8.71 12.9 9.27 11.94 9.35 10.9A1.6 1.6 0 0 1 9.35 7.7Z
-         M14.65 7.7A1.6 1.6 0 0 1 16.25 9.3C16.25 12.1 14.89 13.38 13.13 13.78C14.01 12.9 14.57 11.94 14.65 10.9A1.6 1.6 0 0 1 14.65 7.7Z"
-    />
+    <!-- quote.bubble: a rounded-rectangle bubble, its tail dropping from the
+         lower left, around two closing quotes (”). -->
+    <path d="M5 2.6H19A3 3 0 0 1 22 5.6V14.93A3 3 0 0 1 19 17.93H11.3L7.9 20.95C7.35 21.45 6.65 21.15 6.65 20.4V17.93H5A3 3 0 0 1 2 14.93V5.6A3 3 0 0 1 5 2.6Z" />
+    <path fill="currentColor" stroke="none" d="M9.35 7.85A1.6 1.6 0 0 1 10.95 9.45C10.95 11.77 9.75 12.81 8.47 13C7.94 13.07 7.78 12.43 8.2 12.22C8.95 11.88 9.51 11.45 9.83 10.98A1.6 1.6 0 1 1 9.35 7.85ZM14.65 7.85A1.6 1.6 0 0 1 16.25 9.45C16.25 11.77 15.05 12.81 13.77 13C13.24 13.07 13.08 12.43 13.5 12.22C14.25 11.88 14.81 11.45 15.13 10.98A1.6 1.6 0 1 1 14.65 7.85Z" />
+  {:else if name === 'quote-fill'}
+    <!-- quote.bubble.fill: the same bubble, solid, with the quotes cut out. -->
+    <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 2.6H19A3 3 0 0 1 22 5.6V14.93A3 3 0 0 1 19 17.93H11.3L7.9 20.95C7.35 21.45 6.65 21.15 6.65 20.4V17.93H5A3 3 0 0 1 2 14.93V5.6A3 3 0 0 1 5 2.6ZM9.35 7.85A1.6 1.6 0 0 1 10.95 9.45C10.95 11.77 9.75 12.81 8.47 13C7.94 13.07 7.78 12.43 8.2 12.22C8.95 11.88 9.51 11.45 9.83 10.98A1.6 1.6 0 1 1 9.35 7.85ZM14.65 7.85A1.6 1.6 0 0 1 16.25 9.45C16.25 11.77 15.05 12.81 13.77 13C13.24 13.07 13.08 12.43 13.5 12.22C14.25 11.88 14.81 11.45 15.13 10.98A1.6 1.6 0 1 1 14.65 7.85Z" />
   {:else if name === 'more'}
     <circle cx="5.5" cy="12" r="1.9" fill="currentColor" stroke="none" />
     <circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none" />
