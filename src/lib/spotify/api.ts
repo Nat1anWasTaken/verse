@@ -17,14 +17,19 @@ export class SpotifyError extends Error {
   }
 }
 
-/** The body as JSON, or null when it is empty or not JSON. */
-async function readJson(res: Response): Promise<any> {
-  const text = await res.text();
-  if (!text) return null;
+/** The body as JSON; `invalid` when there was a body but it couldn't be read as JSON. */
+async function readJson(res: Response): Promise<{ json: any; invalid: boolean }> {
+  let text: string;
   try {
-    return JSON.parse(text);
+    text = await res.text();
   } catch {
-    return null;
+    return { json: null, invalid: true };
+  }
+  if (!text) return { json: null, invalid: false };
+  try {
+    return { json: JSON.parse(text), invalid: false };
+  } catch {
+    return { json: null, invalid: true };
   }
 }
 
@@ -54,7 +59,9 @@ async function call<T = unknown>(path: string, init: RequestInit = {}, retried =
   // The player commands are documented to answer 204 with no body, but they
   // also answer 200 or 202, sometimes with a body that isn't JSON. Any 2xx
   // means the command was accepted, so only parse what is actually JSON.
-  const json = res.status === 204 ? null : await readJson(res);
+  const { json, invalid } = res.status === 204 ? { json: null, invalid: false } : await readJson(res);
+  // A read (GET) needs its answer: an unreadable one is not "nothing playing".
+  if (res.ok && invalid && (init.method ?? 'GET') === 'GET') throw new SpotifyError(res.status, `Spotify sent an unreadable answer (${res.status})`);
   if (!res.ok) {
     const retryAfter = Number(res.headers.get('retry-after')) || undefined;
     const reason: string | undefined = json?.error?.reason;

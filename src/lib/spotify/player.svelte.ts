@@ -129,7 +129,8 @@ export class Player {
       this.#onError(e);
     } finally {
       this.loaded = true;
-      this.#schedule();
+      // A command started meanwhile set its own, sooner, follow-up poll.
+      if (epoch === this.#epoch) this.#schedule();
     }
   }
 
@@ -151,7 +152,8 @@ export class Player {
   }
 
   async #command(fn: () => Promise<unknown>, optimistic?: () => void, expect?: { seek: boolean; playing?: boolean }) {
-    this.#epoch++;
+    const epoch = ++this.#epoch;
+    const confirmed = this.anchor;
     optimistic?.();
     this.#expect = expect ? { ...expect, until: performance.now() + 3000 } : null;
     try {
@@ -159,8 +161,10 @@ export class Player {
       this.error = null;
     } catch (e) {
       this.#onError(e);
-      // The command failed: believe the next poll.
+      // The command failed: believe the next poll, and undo the optimistic
+      // update now, since a rate limit can hold that poll back for a while.
       this.#expect = null;
+      if (epoch === this.#epoch) this.anchor = confirmed;
     }
     // Give Spotify a moment to apply the command, then read the real state.
     clearTimeout(this.#timer);
