@@ -8,6 +8,8 @@
   import Settings from './Settings.svelte';
   import SourcesPanel from './SourcesPanel.svelte';
   import Icon, { type IconName } from './Icon.svelte';
+  import Button from './ui/Button.svelte';
+  import IconButton from './ui/IconButton.svelte';
   import Marquee from './ui/Marquee.svelte';
   import Spinner from './ui/Spinner.svelte';
   import { rise } from '../lib/motion.ts';
@@ -100,18 +102,8 @@
           </div>
         {/key}
         <div class="actions">
-          <button
-            class="glass-button press"
-            aria-label="Lyrics source"
-            aria-pressed={panel === 'sources'}
-            title="Lyrics source"
-            onclick={() => toggle('sources')}
-          >
-            <Icon name="quote" size={17} weight={1.9} />
-          </button>
-          <button class="glass-button press" aria-label="Settings" aria-pressed={panel === 'settings'} title="Settings" onclick={() => toggle('settings')}>
-            <Icon name="more" size={17} />
-          </button>
+          <IconButton icon="quote" weight={1.9} label="Lyrics source" title="Lyrics source" pressed={panel === 'sources'} onclick={() => toggle('sources')} />
+          <IconButton icon="more" label="Settings" title="Settings" pressed={panel === 'settings'} onclick={() => toggle('settings')} />
         </div>
       </header>
 
@@ -161,7 +153,7 @@
           </div>
         {/if}
         {#if player.error}<p class="error" transition:rise>{player.error}</p>{/if}
-        <button class="capsule press settings-link" in:rise={{ delay: 200 }} onclick={() => (panel = 'settings')}>Settings</button>
+        <div class="settings-link" in:rise={{ delay: 200 }}><Button onclick={() => (panel = 'settings')}>Settings</Button></div>
       {:else}
         <div class="connecting" in:rise>
           <Spinner size={22} />
@@ -341,11 +333,8 @@
       font-size: 20px;
     }
     .actions {
+      --icon-button-size: 32px;
       gap: 12px;
-    }
-    .glass-button {
-      width: 32px;
-      height: 32px;
     }
     .controls {
       padding-top: 8px;
