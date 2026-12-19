@@ -45,15 +45,16 @@ const doneText = new Map<string, Lyrics>();
 
 /**
  * The lyrics with every translation converted. Text (TTML) is parsed first,
- * since its translations live inside it. Results are kept per input, so a
+ * since its translations live inside it (synced-lyrics reads them from 2.2 on). Results are kept per input, so a
  * song shown again isn't converted again.
  */
 export function withTraditionalTranslations(lyrics: LyricsInput, to: Convert): Lyrics {
   const hit = typeof lyrics === 'string' ? doneText.get(lyrics) : done.get(lyrics);
   if (hit) return hit;
-  const data = normalizeLyrics(lyrics);
-  const lines = (data.lines as Line[]).map((l): Line => (l.translation && HAN.test(l.translation) ? { ...l, translation: to(l.translation) } : l));
-  const out: Lyrics = { lines };
+  // Only text has to be parsed; the JSON model is converted line by line as it is.
+  const source = (typeof lyrics === 'string' ? normalizeLyrics(lyrics).lines : Array.isArray(lyrics) ? lyrics : lyrics.lines) as Line[];
+  const lines = source.map((l): Line => (l.translation && HAN.test(l.translation) ? { ...l, translation: to(l.translation) } : l));
+  const out = { lines } as Lyrics;
   if (typeof lyrics === 'string') {
     if (doneText.size > 8) doneText.clear();
     doneText.set(lyrics, out);
