@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { converter, hasChineseTranslation, loadConverter, withTraditionalTranslations } from '../src/lib/lyrics/traditional.ts';
+import { converter, hasChineseTranslation, hasTranslation, loadConverter, withTraditionalTranslations } from '../src/lib/lyrics/traditional.ts';
 
 type Line = { start: number; end: number; syllables: { text: string; start: number; end: number }[]; text?: string; translation?: string };
 const line = (start: number, text: string, translation?: string): Line => ({ start, end: start + 1, syllables: [], text, translation });
@@ -36,4 +36,12 @@ test('traditional: which lyrics need the dictionary', () => {
   assert.equal(hasChineseTranslation('<tt><body><p begin="1" end="2">우리</p></body></tt>'), false);
   assert.equal(hasChineseTranslation('<tt><head><translations><translation><text for="L1">我们</text></translation></translations></head></tt>'), true);
   assert.equal(hasChineseTranslation('[00:01.00]晴天'), false); // Chinese lyrics, but no translation
+});
+
+test('traditional: any translation counts for the sources panel', () => {
+  assert.equal(hasTranslation(undefined), false);
+  assert.equal(hasTranslation({ lines: [line(1, 'a'), line(2, 'b', ' ')] }), false);
+  assert.equal(hasTranslation({ lines: [line(1, 'a', 'We are still here')] }), true);
+  assert.equal(hasTranslation('<tt><body><p begin="1" end="2">우리</p></body></tt>'), false);
+  assert.equal(hasTranslation('<tt><head><translations><translation xml:lang="en"><text for="L1">We</text></translation></translations></head></tt>'), true);
 });

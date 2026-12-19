@@ -2,8 +2,9 @@
   import { onMount } from 'svelte';
   import type { LyricsController } from '../lib/lyrics/controller.svelte.ts';
   import { PROVIDERS } from '../lib/lyrics/providers.ts';
-  import type { Status, Track } from '../lib/lyrics/types.ts';
+  import type { Result, Status, Track } from '../lib/lyrics/types.ts';
   import { panelIn, panelOut, rise } from '../lib/motion.ts';
+  import { hasTranslation } from '../lib/lyrics/traditional.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import Icon from './Icon.svelte';
 
@@ -28,6 +29,9 @@
   const nameOf = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
   const enabled = $derived(settings.providers);
   const found = (s: Status | undefined) => s === 'word' || s === 'line' || s === 'plain' || s === 'instrumental';
+  // A source's lyrics are only known once fetched: for the rest (cancelled once an earlier one
+  // was accepted, or all but the shown one when the song opened from the cache), say whether it can translate.
+  const translated = (r: Result | undefined) => !!r && found(r.status) && hasTranslation(r.lyrics);
 
   let scroller = $state<HTMLElement>();
   onMount(() => {
@@ -56,14 +60,16 @@
 
     <ul>
       {#each enabled as p, i (p.id)}
-        {@const a = attemptOf(p.id)}
         {@const current = result?.source === p.id}
+        {@const a = attemptOf(p.id) ?? (current && result ? result : undefined)}
         {@const waiting = !a && controller.phase === 'loading'}
         <li in:rise={{ delay: 40 + i * 28, y: 14 }}>
           <button class="source press-line" aria-current={current} onclick={() => use(p.id)}>
             <span class="lyric-line" class:lit={current}>{p.name}</span>
             <span class="status" class:good={found(a?.status)} class:waiting>
-              {#if a}{LABEL[a.status]}{:else if waiting}Searching…{:else}Not needed{/if}
+              {#if a}{LABEL[a.status]}{#if translated(a)}{' · With translations'}{/if}
+              {:else if waiting}Searching…
+              {:else}Not needed{#if p.translations}{' · Can have translations'}{/if}{/if}
             </span>
           </button>
         </li>
