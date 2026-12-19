@@ -106,6 +106,7 @@ const appleMusic: ProviderInfo = {
   name: 'Apple Music',
   description: 'Word-synced lyrics with duets and background vocals. Needs your Apple Music media user token.',
   timing: 'word',
+  translations: true,
   settings: [
     {
       key: 'mediaUserToken',
@@ -130,6 +131,7 @@ const qqMusic: ProviderInfo = {
   name: 'QQ Music',
   description: 'QQ 音樂. Word-synced QRC, with a line-synced fallback, and Chinese translations. No account needed.',
   timing: 'word',
+  translations: true,
   search: searchWith(SEARCHER_BY_NAME.QQMusic),
   async fetch(c, track, ctx) {
     const mid = (c.data as { mid?: string } | undefined)?.mid;
@@ -151,6 +153,7 @@ const netease: ProviderInfo = {
   name: 'NetEase Cloud Music',
   description: '網易雲音樂. Word-synced YRC when available, otherwise LRC, and Chinese translations. No account needed.',
   timing: 'word',
+  translations: true,
   search: searchWith(SEARCHER_BY_NAME.Netease),
   async fetch(c, track, ctx) {
     const r = await neteaseApi.getLyric(ctx, c.id);
@@ -170,6 +173,7 @@ const kugou: ProviderInfo = {
   name: 'KuGou Music',
   description: '酷狗音樂. Word-synced KRC, with Chinese translations when it has them. No account needed.',
   timing: 'word',
+  translations: true,
   search: searchWith(SEARCHER_BY_NAME.Kugou),
   async fetch(c, track, ctx) {
     const hash = (c.data as { hash?: string } | undefined)?.hash ?? c.id;

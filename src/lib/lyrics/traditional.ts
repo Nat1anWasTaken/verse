@@ -32,6 +32,14 @@ export function loadConverter(): Promise<Convert> {
   return loading;
 }
 
+/** Whether these lyrics have a line translation in any language (TTML is checked for a translation with text). */
+export function hasTranslation(lyrics: LyricsInput | null | undefined): boolean {
+  if (lyrics == null) return false;
+  if (typeof lyrics === 'string') return /<translation\b[\s\S]*?<text\b/.test(lyrics);
+  const lines = (Array.isArray(lyrics) ? lyrics : lyrics.lines) as { translation?: string }[];
+  return lines.some((l) => !!l.translation?.trim());
+}
+
 /** Whether these lyrics have a translation in Chinese characters (TTML is checked for a translations block). */
 export function hasChineseTranslation(lyrics: LyricsInput | null | undefined): boolean {
   if (lyrics == null) return false;

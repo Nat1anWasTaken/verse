@@ -90,6 +90,8 @@ export interface Provider {
   description?: string;
   /** Best timing this provider can deliver, for display only. */
   timing?: Sync;
+  /** Whether it can send line translations (not every song has one), for display only. */
+  translations?: boolean;
   settings?: SettingField[];
   /** False when required settings are missing; the provider is then skipped. */
   isConfigured?(config: Record<string, string>): boolean;
