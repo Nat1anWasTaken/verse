@@ -15,7 +15,7 @@
     "preview:worker": "npm run build && npx wrangler@4 dev"
   },
   "dependencies": {
-    "synced-lyrics": "^2.0.0"
+    "synced-lyrics": "^2.1.1"
   },
   "devDependencies": {
     "@sveltejs/ts-content-mapper": "^0.2.1",
