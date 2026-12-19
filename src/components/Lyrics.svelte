@@ -128,11 +128,13 @@
     --am-lyrics-font-size: var(--lyric-size, 34px);
     --am-lyrics-max-line-width: 15em;
   }
+  /* Desktop: the lyrics size themselves from the pane (34 px × height / 632, about
+     58 px in a 1061 × 1080 pane, as Apple Music sets them full screen), with the
+     active line's top 29 % down and the phone's margins. */
   @media (min-width: 820px) and (orientation: landscape) {
     .am {
-      --am-lyrics-font-size: clamp(30px, 2.6vw, 46px);
-      --am-lyrics-anchor: min(3.2em, 28%);
-      --am-lyrics-padding-inline: 0.4em;
+      --am-lyrics-font-size: initial;
+      --am-lyrics-anchor: 29%;
     }
   }
 

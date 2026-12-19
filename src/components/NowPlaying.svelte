@@ -181,6 +181,11 @@
   .screen {
     --lyric-size: clamp(22px, min(8.46vw, 5.6dvh), 44px);
     --gutter: calc(var(--lyric-size) * 0.95);
+    /* One of the phone's pt, for the controls (synced-lyrics' --am-unit) and the
+       header: the phone's own size on phones (never smaller, so touch targets
+       stay full size), and the phone scaled to fit on a portrait tablet. */
+    --u: clamp(1px, min(calc(100vw / 402), calc(100dvh / 874)), 2px);
+    --am-unit: var(--u);
     position: relative;
     height: 100%;
     display: grid;
@@ -199,13 +204,13 @@
     grid-area: meta;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: calc(12 * var(--u));
     padding: 16px var(--gutter) 6px;
     min-width: 0;
   }
   .thumb {
     /* 70 pt on the phone; smaller where height is short. */
-    --am-cover-size: clamp(44px, min(17.5vw, 10dvh), 72px);
+    --am-cover-size: clamp(44px, min(17.5vw, 10dvh), calc(72 * var(--u)));
     flex: none;
   }
   .titles {
@@ -215,21 +220,22 @@
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 17px;
+    font-size: calc(17 * var(--u));
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.25;
   }
   .titles p {
     margin: 1px 0 0;
-    font-size: 17px;
+    font-size: calc(17 * var(--u));
     line-height: 1.25;
     color: rgb(255 255 255 / 0.6);
     mix-blend-mode: plus-lighter;
   }
   .actions {
+    --icon-button-size: calc(30 * var(--u));
     display: flex;
-    gap: 10px;
+    gap: calc(10 * var(--u));
     flex: none;
   }
 
@@ -284,64 +290,77 @@
     color: #ffb4a8;
   }
 
-  /* Desktop: cover, progress and controls on the left, lyrics on the right. */
+  /* Desktop: Apple Music's full-screen layout, measured at 1920 × 1080. A
+     column of the phone's large layout (artwork, title, progress bar,
+     transport), 31.9 % of the width, centred 22.5 % from the left and
+     vertically centred; the lyrics fill the height from 44.7 % across. The
+     column is the phone's 338 pt wide, so one pt is its width / 338 (1.81 px at
+     1920 × 1080). On short windows the column shrinks to fit the height (it is
+     1.516 × as tall as wide, and keeps 7 % above and below). */
   @media (min-width: 820px) and (orientation: landscape) {
     .screen {
-      --art: min(34vw, 52vh, 520px);
-      grid-template-columns: minmax(380px, 0.85fr) minmax(0, 1.15fr);
+      --col: min(31.875vw, calc(100dvh * 0.86 / 1.516));
+      --u: calc(var(--col) / 338);
+      grid-template-columns: calc(22.5vw - var(--col) / 2) var(--col) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
-      grid-template-areas: '. lyrics' 'art lyrics' 'meta lyrics' 'controls lyrics' '. lyrics';
-      column-gap: clamp(24px, 4vw, 72px);
-      padding-inline: clamp(24px, 5vw, 96px) clamp(8px, 2vw, 48px);
+      grid-template-areas: '. . lyrics' '. art lyrics' '. meta lyrics' '. controls lyrics' '. . lyrics';
+      padding-inline: 0;
     }
     .art {
       display: block;
-      justify-self: center;
     }
     /* Paused, the artwork sinks back, as on the phone; playing, it springs forward. */
     .art am-cover {
-      --am-cover-size: var(--art);
+      --am-cover-size: var(--col);
       display: block;
-      box-shadow: 0 30px 80px rgb(0 0 0 / 0.38);
+      box-shadow: 0 calc(30 * var(--u)) calc(80 * var(--u)) rgb(0 0 0 / 0.38);
       transition:
         transform var(--spring-bouncy-ms) var(--spring-bouncy),
         box-shadow var(--spring-bouncy-ms) ease;
     }
     .art.paused am-cover {
       transform: scale(0.8);
-      box-shadow: 0 14px 34px rgb(0 0 0 / 0.22);
+      box-shadow: 0 calc(14 * var(--u)) calc(34 * var(--u)) rgb(0 0 0 / 0.22);
       transition:
         transform var(--spring-smooth-ms) var(--spring-smooth),
         box-shadow var(--spring-smooth-ms) ease;
     }
     .meta,
     .controls {
-      justify-self: center;
-      width: var(--art);
+      width: var(--col);
       padding-inline: 0;
     }
+    /* Title and artist, 20 pt with baselines 24 pt apart, the title's capitals 35.9 pt under the artwork. */
     .meta {
-      padding-top: 28px;
+      padding-top: calc(28.5 * var(--u));
+      padding-bottom: 0;
     }
     .thumb {
       display: none;
     }
-    h1 {
-      font-size: 20px;
+    h1,
+    .titles p {
+      font-size: calc(20 * var(--u));
+      line-height: 1.2;
     }
     .titles p {
-      font-size: 20px;
+      margin-top: 0;
     }
+    /* Round buttons 28.7 pt across, centred 46 pt apart, the last ending at the column's edge. */
     .actions {
-      --icon-button-size: 32px;
-      gap: 12px;
+      --icon-button-size: calc(28.7 * var(--u));
+      gap: calc(17.3 * var(--u));
     }
+    /* Progress bar centred 100.5 pt under the artwork; transport buttons centred 160.7 pt under it, 70.7 pt apart. */
     .controls {
-      padding-top: 8px;
+      --controls-gap: 0px;
+      --transport-gap: calc((70.7 - 61.6) * var(--u));
+      --transport-top: calc(1 * var(--u));
+      padding-top: calc(20.5 * var(--u));
       padding-bottom: 0;
     }
     .lyrics {
-      padding-block: 4vh;
+      margin-left: calc(22.2vw - var(--col) / 2);
     }
   }
 
