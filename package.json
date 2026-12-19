@@ -12,6 +12,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "lint": "oxlint --deny-warnings",
     "test": "node --test \"test/**/*.test.ts\"",
     "deploy": "npm run build && npx wrangler@4 deploy",
     "preview:worker": "npm run build && npx wrangler@4 dev"
@@ -24,6 +25,7 @@
     "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/node": "^22.20.8",
+    "oxlint": "^1.98.0",
     "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",
     "svelte": "^5.61.1",

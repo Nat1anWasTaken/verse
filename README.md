@@ -34,7 +34,7 @@ npm run deploy          # build + wrangler deploy (asks you to log in the first 
 npm run preview:worker  # the same Worker locally, at http://127.0.0.1:8787
 ```
 
-**Automatic deploys:** `.github/workflows/ci.yml` checks formatting, type-checks, tests and builds every pull request and push. On `main` it also deploys. It needs the following, under the repository's Settings → Secrets and variables → Actions:
+**Automatic deploys:** `.github/workflows/ci.yml` checks formatting, lints, type-checks, tests and builds every pull request and push. On `main` it also deploys. It needs the following, under the repository's Settings → Secrets and variables → Actions:
 
 | Name                    | Kind     | Value                                                              |
 | ----------------------- | -------- | ------------------------------------------------------------------ |
@@ -115,7 +115,7 @@ src/lib/motion.ts               spring easings (SwiftUI's duration + bounce) for
 public/sw.js                    service worker
 ```
 
-`npm test` runs the parser and matcher tests (real QQ/KuGou/NetEase samples in `test/fixtures/`). `npm run check` type-checks. `npm run format` formats everything with Prettier; CI fails on unformatted files (`npm run format:check`).
+`npm test` runs the parser and matcher tests (real QQ/KuGou/NetEase samples in `test/fixtures/`). `npm run check` type-checks. `npm run format` formats everything with Prettier; CI fails on unformatted files (`npm run format:check`). `npm run lint` runs [oxlint](https://oxc.rs/docs/guide/usage/linter) (ESLint's TypeScript support does not work with TypeScript 7 yet).
 
 ## Credits
 
