@@ -9,12 +9,6 @@ import type { LyricLine, LyricSyllable, Lyrics } from 'synced-lyrics';
 import type { LineInfo, LyricsData, SyllableInfo } from './lyricify/models/index.ts';
 import { isFullSyllable } from './lyricify/helpers/optimization/syllable-word-merger.ts';
 
-/**
- * `synced-lyrics` shows `translation` under a line from 2.2 on; older
- * versions ignore it. Typed here so this builds against either.
- */
-type TranslatedLine = LyricLine & { translation?: string };
-
 export interface Converted {
   sync: 'word' | 'line' | 'plain';
   lyrics?: Lyrics;
@@ -131,7 +125,7 @@ export function toSyncedLyrics(data: LyricsData): Converted | null {
     const syllables = line.syllables?.length ? toSyllables(line.syllables) : [];
     let end = lineEnd(line);
     if (end === undefined || end <= start) end = next !== undefined ? Math.min(Math.max(next, start), start + MAX_LINE_MS) : start + LAST_LINE_MS;
-    const l: TranslatedLine = { start: seconds(start), end: seconds(end), syllables };
+    const l: LyricLine = { start: seconds(start), end: seconds(end), syllables };
     if (!syllables.length) {
       const text = line.text?.trim();
       if (!text) return;
