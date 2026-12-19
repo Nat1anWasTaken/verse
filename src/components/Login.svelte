@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getClientId, login, redirectUri, setClientId } from '../lib/spotify/auth.ts';
   import { rise } from '../lib/motion.ts';
+  import { paintRoot } from '../lib/edge-color.ts';
   import Icon from './Icon.svelte';
   import Button from './ui/Button.svelte';
   import Spinner from './ui/Spinner.svelte';
@@ -13,6 +14,9 @@
   let message = $state<string | null>(null);
   let copied = $state(false);
   let shakes = $state(0);
+
+  // The strip iOS leaves below a Home Screen app shows only the root's colour.
+  $effect(() => paintRoot('/icons/backdrop.png'));
 
   async function copyUri() {
     try {

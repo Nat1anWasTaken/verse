@@ -13,6 +13,7 @@
   import Marquee from './ui/Marquee.svelte';
   import Spinner from './ui/Spinner.svelte';
   import { rise } from '../lib/motion.ts';
+  import { paintRoot } from '../lib/edge-color.ts';
 
   let { onlogout, player: given }: { onlogout: () => void; player?: Player } = $props();
 
@@ -40,6 +41,10 @@
 
   const np = $derived(player.nowPlaying);
   const artists = $derived(np?.track.artists.join(', ') ?? '');
+  const backdrop = $derived(np?.coverUrl ?? '/icons/backdrop.png');
+
+  // The strip iOS leaves below a Home Screen app shows only the root's colour.
+  $effect(() => paintRoot(backdrop));
 
   onMount(() => player.start());
   onDestroy(() => player.stop());
@@ -86,7 +91,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<am-lyrics-background class="bg" src={np?.coverUrl ?? '/icons/backdrop.png'}>
+<am-lyrics-background class="bg" src={backdrop}>
   {#if np}
     <div class="screen">
       <div class="art" class:paused={!player.anchor.playing}>

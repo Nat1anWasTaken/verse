@@ -20,6 +20,13 @@ addEventListener(
     }),
   true,
 );
+// No zooming on phones and tablets: iOS Safari ignores user-scalable=no, and
+// touch-action (app.css) doesn't stop its pinch, but cancelling its gesture
+// events does. Trackpad pinches arrive as ctrl+wheel and are left alone.
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+
 mount(App, { target: document.getElementById('app')! });
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
