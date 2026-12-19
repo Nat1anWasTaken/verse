@@ -15,7 +15,13 @@ export interface SettingsData {
   preferred: Timing;
   /** Show translations under the lyrics when the source has them. Display only: lyrics are found the same way. */
   translation: boolean;
+  /** Convert translations from Simplified to Traditional Chinese (Taiwan). Display only, like `translation`. */
+  traditional: boolean;
 }
+
+/** Readers of Traditional Chinese (Taiwan) get translations converted unless they turn it off. */
+const prefersTraditional = () =>
+  typeof navigator !== 'undefined' && (navigator.languages ?? [navigator.language]).some((l) => /^zh-(tw|hant)\b/i.test(l));
 
 function defaults(): SettingsData {
   return {
@@ -24,6 +30,7 @@ function defaults(): SettingsData {
     config: {},
     preferred: 'word',
     translation: true,
+    traditional: prefersTraditional(),
   };
 }
 
@@ -42,6 +49,7 @@ function load(): SettingsData {
       config: saved.config ?? {},
       preferred: saved.preferred ?? d.preferred,
       translation: saved.translation ?? d.translation,
+      traditional: saved.traditional ?? d.traditional,
     };
   } catch {
     return d;

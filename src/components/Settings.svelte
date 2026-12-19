@@ -197,7 +197,26 @@
           >
         {/each}
       </div>
-      <p class="panel-note">Shown under each line when the source has them: QQ Music, NetEase Cloud Music and KuGou Music translate into Chinese.</p>
+      <p class="panel-note">Shown under each line when the source has them: QQ Music, NetEase Cloud Music and KuGou Music translate into Simplified Chinese.</p>
+      <div class="choices" role="radiogroup" aria-label="Chinese translations">
+        {#each [{ v: false, label: 'As Sent' }, { v: true, label: '繁體中文' }] as const as o (o.label)}
+          <button
+            class="capsule choice press"
+            role="radio"
+            aria-checked={settings.data.traditional === o.v}
+            disabled={!settings.data.translation}
+            onclick={() => {
+              settings.data.traditional = o.v;
+              settings.save();
+            }}>{o.label}</button
+          >
+        {/each}
+      </div>
+      <p class="panel-note">
+        {settings.data.traditional
+          ? 'Chinese translations are converted to Traditional Chinese with Taiwan’s usual words (视频 → 影片). The dictionary (about 400 kB) loads the first time it’s needed.'
+          : 'Chinese translations are shown as the source sends them, usually in Simplified Chinese.'}
+      </p>
     </section>
 
     <section class="group" in:rise={{ delay: 380 }}>

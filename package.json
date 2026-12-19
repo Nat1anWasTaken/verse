@@ -15,6 +15,7 @@
     "preview:worker": "npm run build && npx wrangler@4 dev"
   },
   "dependencies": {
+    "opencc-js": "^1.4.2",
     "synced-lyrics": "^2.1.1"
   },
   "devDependencies": {
