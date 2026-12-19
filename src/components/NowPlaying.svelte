@@ -302,14 +302,25 @@
     .art am-cover {
       --am-cover-size: var(--art);
       display: block;
-      box-shadow: 0 30px 80px rgb(0 0 0 / 0.38);
+      /* The library's 14.3% radius suits the small thumbnail; scaled up to the
+         hero size it reads as an app icon. Large artwork wants ~3%. */
+      border-radius: 3%;
+      corner-shape: round;
+      /* Layered: a tight contact shadow, a mid shadow, a wide ambient one. */
+      box-shadow:
+        0 1px 2px rgb(0 0 0 / 0.12),
+        0 8px 20px rgb(0 0 0 / 0.16),
+        0 24px 60px rgb(0 0 0 / 0.22);
       transition:
         transform var(--spring-bouncy-ms) var(--spring-bouncy),
         box-shadow var(--spring-bouncy-ms) ease;
     }
     .art.paused am-cover {
       transform: scale(0.8);
-      box-shadow: 0 14px 34px rgb(0 0 0 / 0.22);
+      box-shadow:
+        0 1px 2px rgb(0 0 0 / 0.08),
+        0 4px 10px rgb(0 0 0 / 0.1),
+        0 12px 30px rgb(0 0 0 / 0.13);
       transition:
         transform var(--spring-smooth-ms) var(--spring-smooth),
         box-shadow var(--spring-smooth-ms) ease;
