@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { HTMLButtonAttributes } from 'svelte/elements';
-  import Icon, { type IconName } from '../Icon.svelte';
+  import Icon, { CUTOUTS, type IconName } from '../Icon.svelte';
 
   // The round, translucent button beside the song title (lyrics source,
   // settings) and on each lyric source in Settings. Lit while `pressed`.
@@ -18,10 +18,29 @@
     expanded?: boolean;
   };
   let { icon, label, size = 17, weight, pressed, expanded, type = 'button', ...rest }: Props = $props();
+
+  // A pressed button with a solid icon (see CUTOUTS) draws no icon: it cuts the
+  // icon's shape out of its own lit background instead, so the backdrop shows
+  // through it, as on Apple Music's lyrics button.
+  const cutout = $derived.by(() => {
+    const d = pressed ? CUTOUTS[icon] : undefined;
+    if (!d) return undefined;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill-rule="evenodd" d="${d}"/></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  });
 </script>
 
-<button class="icon-button press" {type} aria-label={label} aria-pressed={pressed} aria-expanded={expanded} {...rest}>
-  <Icon name={icon} {size} {weight} />
+<button
+  class={['icon-button press', { cutout }]}
+  style:--cutout={cutout}
+  style:--cutout-size="{size}px"
+  {type}
+  aria-label={label}
+  aria-pressed={pressed}
+  aria-expanded={expanded}
+  {...rest}
+>
+  {#if !cutout}<Icon name={icon} {size} {weight} />{/if}
 </button>
 
 <style>
@@ -53,5 +72,17 @@
     background: rgb(255 255 255 / 0.92);
     color: rgb(0 0 0 / 0.82);
     mix-blend-mode: normal;
+  }
+  /* Two mask layers: the icon, and the whole button. Excluding one from the
+     other leaves the button everywhere but the icon. */
+  .icon-button.cutout {
+    -webkit-mask:
+      var(--cutout) center / var(--cutout-size) no-repeat,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      var(--cutout) center / var(--cutout-size) no-repeat,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
   }
 </style>
