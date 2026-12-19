@@ -71,16 +71,18 @@ html {
   height: 100dvh;
 }
 
-/* The band iOS leaves below a Home Screen app (see main.ts): the background
-   reaches down into it and pads its content back out, so only the moving
-   artwork fills the band. The root mustn't clip at the viewport for that. */
+/* The band iOS leaves below a Home Screen app (see main.ts): the screen
+   reaches down into it, so the layout fills the whole display and its
+   safe-area padding measures from the real bottom edge. The controls end
+   above the band (the bottom inset is ~34 pt, applied by .screen and
+   .controls both), where iOS may not deliver touches. The root mustn't clip at
+   the viewport for this. */
 :root[data-viewport-gap],
 :root[data-viewport-gap] body {
   overflow: visible;
 }
 :root[data-viewport-gap] am-lyrics-background.bg {
   bottom: calc(-1 * var(--viewport-gap));
-  padding-bottom: var(--viewport-gap);
 }
 
 button {

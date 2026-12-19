@@ -30,8 +30,8 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
 // A Home Screen app on iOS, opened from an icon added with black-translucent,
 // is laid out shorter than the screen by the status bar's height, leaving a
 // black band at the bottom (https://bugs.webkit.org/show_bug.cgi?id=313800).
-// The shortfall goes in --viewport-gap, and app.css grows the background into
-// it while the layout stays where it is. (`navigator.standalone` is iOS only.)
+// The shortfall goes in --viewport-gap, and app.css grows the screen into it.
+// (`navigator.standalone` is iOS only.)
 if ((navigator as Navigator & { standalone?: boolean }).standalone) {
   const root = document.documentElement;
   const measure = () => {
