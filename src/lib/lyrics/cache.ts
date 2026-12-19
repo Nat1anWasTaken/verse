@@ -3,12 +3,22 @@
 // stored: never a failure, so a temporary outage is retried next time.
 import type { Result, Track } from './types.ts';
 
-const NAME = 'verse-lyrics-v1';
+// v2: results carry line translations. Older caches are dropped on first use.
+const PREFIX = 'verse-lyrics-';
+const NAME = `${PREFIX}v2`;
 const MAX_ENTRIES = 400;
 
 export const trackKey = (t: Track) => t.spotifyUri ?? `${t.title}|${t.artists.join(',')}|${t.durationMs ?? ''}`;
 const url = (key: string) => `https://cache.verse.invalid/${encodeURIComponent(key)}`;
-const available = () => typeof caches !== 'undefined';
+let pruned: Promise<unknown> | null = null;
+const available = () => {
+  if (typeof caches === 'undefined') return false;
+  pruned ??= caches
+    .keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== NAME).map((k) => caches.delete(k))))
+    .catch(() => undefined);
+  return true;
+};
 
 export interface Cached {
   result: Result;

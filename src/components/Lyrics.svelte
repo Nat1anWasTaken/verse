@@ -3,6 +3,7 @@
   import { PROVIDERS } from '../lib/lyrics/providers.ts';
   import type { Track } from '../lib/lyrics/types.ts';
   import type { Player } from '../lib/spotify/player.svelte.ts';
+  import { settings } from '../lib/settings.svelte.ts';
   import { untrack } from 'svelte';
   import { fade, rise } from '../lib/motion.ts';
   import Icon from './Icon.svelte';
@@ -48,7 +49,7 @@
 
 {#if timed}
   {#key result}
-    <am-lyrics bind:this={el} class="am"></am-lyrics>
+    <am-lyrics bind:this={el} class="am" no-translation={settings.data.translation ? undefined : ''}></am-lyrics>
   {/key}
 {:else if result?.status === 'plain'}
   <div class="plain" in:rise={{ y: 16 }}>

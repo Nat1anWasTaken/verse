@@ -59,19 +59,21 @@ Most lyric services send no CORS headers, and some need headers a web page may n
 
 Sources are tried in the order set in **Settings**, which also lets you turn sources off. The first strong match with word timing wins; set "any synced" to stop at line timing instead. All sources are searched at once, but results are accepted in your order. **Choose a source** (the quote button) to pick one for a single song.
 
-| Source | Timing | Needs |
-| --- | --- | --- |
-| Lyricify server | word / line | Spotify tracks only. May refuse clients other than Lyricify. |
-| Apple Music | word (TTML, duets, background vocals) | Your `media-user-token` cookie from music.apple.com |
-| QQ Music | word (QRC) | nothing |
-| NetEase Cloud Music | word (YRC) / line | nothing |
-| KuGou Music | word (KRC) | nothing |
-| Musixmatch | word (RichSync) / line / plain | nothing (anonymous token). Often blocks cloud and server IPs. |
-| Spotify | word / line | Your `sp_dc` cookie from open.spotify.com |
-| LRCLIB | line | nothing. Works without the proxy. |
-| Soda Music | ? | Off by default. Only answers from mainland China. |
+| Source | Timing | Translations | Needs |
+| --- | --- | --- | --- |
+| Lyricify server | word / line | | Spotify tracks only. May refuse clients other than Lyricify. |
+| Apple Music | word (TTML, duets, background vocals) | when the TTML has them | Your `media-user-token` cookie from music.apple.com |
+| QQ Music | word (QRC) | Chinese | nothing |
+| NetEase Cloud Music | word (YRC) / line | Chinese | nothing |
+| KuGou Music | word (KRC) | Chinese, when it has one | nothing |
+| Musixmatch | word (RichSync) / line / plain | | nothing (anonymous token). Often blocks cloud and server IPs. |
+| Spotify | word / line | | Your `sp_dc` cookie from open.spotify.com |
+| LRCLIB | line | | nothing. Works without the proxy. |
+| Soda Music | ? | | Off by default. Only answers from mainland China. |
 
 Tokens and cookies are kept in your browser's localStorage and sent only to their own service, through your proxy.
+
+Translations are shown under each line, in smaller type (Settings → Translations hides them). QQ Music and NetEase send them as a separate LRC, which `src/lib/lyrics/translations.ts` pairs with the lyrics by start time: the nearest line within 0.6 s, one translation per line, so word-synced lines that start a little off their LRC stamp still get theirs. KuGou's are inside the KRC, and Apple Music's inside the TTML.
 
 ### How a source is chosen
 

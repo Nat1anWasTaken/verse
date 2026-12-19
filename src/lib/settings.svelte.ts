@@ -13,6 +13,8 @@ export interface SettingsData {
   config: Record<string, Record<string, string>>;
   /** Stop at the first result with at least this timing (lower timings are kept as a fallback). */
   preferred: Timing;
+  /** Show translations under the lyrics when the source has them. Display only: lyrics are found the same way. */
+  translation: boolean;
 }
 
 function defaults(): SettingsData {
@@ -21,6 +23,7 @@ function defaults(): SettingsData {
     disabled: PROVIDERS.filter((p) => p.defaultDisabled).map((p) => p.id),
     config: {},
     preferred: 'word',
+    translation: true,
   };
 }
 
@@ -33,7 +36,13 @@ function load(): SettingsData {
     // Keep the saved order, drop removed providers, append new ones.
     const order = (saved.order ?? []).filter((id) => known.has(id));
     for (const id of d.order) if (!order.includes(id)) order.push(id);
-    return { order, disabled: saved.disabled ?? d.disabled, config: saved.config ?? {}, preferred: saved.preferred ?? d.preferred };
+    return {
+      order,
+      disabled: saved.disabled ?? d.disabled,
+      config: saved.config ?? {},
+      preferred: saved.preferred ?? d.preferred,
+      translation: saved.translation ?? d.translation,
+    };
   } catch {
     return d;
   }

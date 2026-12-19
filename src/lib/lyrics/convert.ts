@@ -9,6 +9,12 @@ import type { LyricLine, LyricSyllable, Lyrics } from 'synced-lyrics';
 import type { LineInfo, LyricsData, SyllableInfo } from './lyricify/models/index.ts';
 import { isFullSyllable } from './lyricify/helpers/optimization/syllable-word-merger.ts';
 
+/**
+ * `synced-lyrics` shows `translation` under a line from 2.2 on; older
+ * versions ignore it. Typed here so this builds against either.
+ */
+type TranslatedLine = LyricLine & { translation?: string };
+
 export interface Converted {
   sync: 'word' | 'line' | 'plain';
   lyrics?: Lyrics;
@@ -48,7 +54,8 @@ export function toSyllables(raw: SyllableInfo[]): LyricSyllable[] {
   return out;
 }
 
-const lineStart = (l: LineInfo): number | undefined => {
+/** When a line starts (ms): its own start time, or its first timed syllable's. */
+export const lineStart = (l: LineInfo): number | undefined => {
   if (l.startTime != null && Number.isFinite(l.startTime)) return l.startTime;
   const first = l.syllables && leaves(l.syllables)[0];
   return first && Number.isFinite(first.startTime) ? first.startTime : undefined;
@@ -87,6 +94,17 @@ function background(sub: LineInfo, start: number, end: number): LyricSyllable[] 
   return syllables.length ? syllables : undefined;
 }
 
+/**
+ * The translation to show under a line: Chinese first (the language the
+ * Chinese services translate into), then whichever language the line has.
+ */
+function translationOf(l: LineInfo): string | undefined {
+  const t = l.translations;
+  if (!t) return undefined;
+  const text = (t.zh ?? Object.values(t).find((v) => v?.trim()))?.trim();
+  return text || undefined;
+}
+
 const textOf = (l: LineInfo) => (l.syllables?.length ? leaves(l.syllables).map((s) => s.text).join('') : (l.text ?? '')).trim();
 
 /** Lyricify LyricsData → synced-lyrics Lyrics (or plain text when nothing is timed). Null when there's nothing to show. */
@@ -113,13 +131,15 @@ export function toSyncedLyrics(data: LyricsData): Converted | null {
     const syllables = line.syllables?.length ? toSyllables(line.syllables) : [];
     let end = lineEnd(line);
     if (end === undefined || end <= start) end = next !== undefined ? Math.min(Math.max(next, start), start + MAX_LINE_MS) : start + LAST_LINE_MS;
-    const l: LyricLine = { start: seconds(start), end: seconds(end), syllables };
+    const l: TranslatedLine = { start: seconds(start), end: seconds(end), syllables };
     if (!syllables.length) {
       const text = line.text?.trim();
       if (!text) return;
       l.text = text;
     }
     if (line.lyricsAlignment === 'Right') l.align = 'end';
+    const translation = translationOf(line);
+    if (translation) l.translation = translation;
     if (line.subLine) {
       const bg = background(line.subLine, start, end);
       if (bg) l.background = bg;
