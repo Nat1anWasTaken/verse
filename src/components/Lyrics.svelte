@@ -67,7 +67,7 @@
       <p in:rise={{ delay: 50 }}>Instrumental</p>
     {:else if controller.phase === 'done'}
       <p in:rise>No lyrics found</p>
-      <button class="glass-pill press" in:rise={{ delay: 60 }} onclick={() => controller.retry(track)}>Search Again</button>
+      <button class="capsule press" in:rise={{ delay: 60 }} onclick={() => controller.retry(track)}>Search Again</button>
     {/if}
   </div>
 {/if}
