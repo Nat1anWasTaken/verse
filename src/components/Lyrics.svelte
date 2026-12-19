@@ -21,12 +21,27 @@
   // that is loaded on first use. With the setting on it's fetched while the
   // browser is idle, usually before the first lyrics arrive. Lyrics that come
   // sooner are shown as sent and converted once it's there; if it can't be
-  // loaded at all (offline before it was ever used) they stay as sent.
+  // loaded at all (offline before it was ever used) they stay as sent, and it's
+  // tried again when the browser is back online or the choice is made again.
   const initial = (s: Script) => (converter(s) ? 'ready' : 'idle');
   let dict = $state<Record<Script, 'idle' | 'ready' | 'failed'>>({ hant: initial('hant'), hans: initial('hans') });
   const script = $derived<Script | null>(settings.data.translation && settings.data.chinese !== 'sent' ? settings.data.chinese : null);
   const raw = $derived(timed ? (result!.lyrics ?? null) : null);
   const convert = $derived(script != null && dict[script] === 'ready' && hasChineseTranslation(raw));
+  const retry = (keep: Script | null) => {
+    for (const s of ['hant', 'hans'] as const) if (s !== keep && dict[s] === 'failed') dict[s] = 'idle';
+  };
+  // A failed dictionary is let go once another choice is made, so making it again retries it.
+  $effect(() => {
+    const keep = script;
+    untrack(() => retry(keep));
+  });
+  // Back online: retry, the current choice included.
+  $effect(() => {
+    const online = () => retry(null);
+    window.addEventListener('online', online);
+    return () => window.removeEventListener('online', online);
+  });
   $effect(() => {
     const to = script;
     if (!to || dict[to] !== 'idle') return;

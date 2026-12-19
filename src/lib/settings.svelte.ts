@@ -73,7 +73,9 @@ class Settings {
   data = $state<SettingsData>(load());
 
   save() {
-    localStorage.setItem(KEY, JSON.stringify(this.data));
+    // `traditional` is kept for builds from before `chinese` (an open tab, or a cached
+    // service worker), so they still show 繁體中文 or As Sent as chosen. This build reads `chinese` first.
+    localStorage.setItem(KEY, JSON.stringify({ ...this.data, traditional: this.data.chinese === 'hant' }));
   }
 
   /** Enabled providers in priority order. */
