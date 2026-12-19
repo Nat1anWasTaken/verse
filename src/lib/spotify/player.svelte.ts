@@ -23,10 +23,9 @@ export interface NowPlaying {
   albumName: string;
 }
 
-const POLL_PLAYING = 1000;
-const POLL_PAUSED = 2500;
+/** How often to read the playback state while the page is visible. */
+const POLL = 5000;
 const POLL_HIDDEN = 10_000;
-const POLL_IDLE = 4000;
 /** Wait after a 429 that carries no Retry-After header. */
 const BACKOFF_DEFAULT = 5000;
 
@@ -101,7 +100,7 @@ export class Player {
   #schedule() {
     clearTimeout(this.#timer);
     if (!this.#running) return;
-    let delay = document.visibilityState === 'hidden' ? POLL_HIDDEN : !this.nowPlaying ? POLL_IDLE : this.anchor.playing ? POLL_PLAYING : POLL_PAUSED;
+    let delay = document.visibilityState === 'hidden' ? POLL_HIDDEN : POLL;
     // Catch the track change right when the song ends.
     const remaining = this.durationMs - this.position();
     if (this.anchor.playing && remaining > 0 && remaining < delay) delay = remaining + 150;
