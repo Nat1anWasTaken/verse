@@ -99,6 +99,10 @@
     { value: true, label: 'Show' },
     { value: false, label: 'Hide' },
   ];
+  const PREFER_TRANSLATIONS = [
+    { value: false, label: 'Any Source' },
+    { value: true, label: 'Translated' },
+  ];
   const CHINESE = [
     { value: 'sent', label: 'As Sent' },
     { value: 'hant', label: '繁體中文', lang: 'zh-Hant' },
@@ -194,6 +198,18 @@
       <h2 class="panel-title">Translations</h2>
       <ChoiceGroup label="Translations" options={TRANSLATIONS} bind:value={settings.data.translation} onchange={save} />
       <p class="panel-note">Shown under each line when the source has them: QQ Music, NetEase Cloud Music and KuGou Music translate into Simplified Chinese.</p>
+      <ChoiceGroup
+        label="Sources with translations"
+        options={PREFER_TRANSLATIONS}
+        bind:value={settings.data.preferTranslations}
+        disabled={!settings.data.translation}
+        onchange={save}
+      />
+      <p class="panel-note">
+        {settings.data.preferTranslations
+          ? 'Keeps looking, in your source order, until a strong match with a translation turns up; one without is kept as a fallback. Songs no source translates (most in Chinese) wait for every source.'
+          : 'Sources are chosen by order and timing alone; translations are shown when the chosen one has them.'}
+      </p>
       <ChoiceGroup
         label="Chinese translations"
         options={CHINESE}

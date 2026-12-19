@@ -74,6 +74,7 @@ export class LyricsController {
         storeOf: (id) => localStore(id),
         transport,
         preferred: settings.data.preferred,
+        translations: settings.wantsTranslations,
         spotifyUser: this.spotifyUser,
         signal: abort.signal,
         onResult: (r) => {

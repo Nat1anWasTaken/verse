@@ -14,8 +14,10 @@ export interface SettingsData {
   config: Record<string, Record<string, string>>;
   /** Stop at the first result with at least this timing (lower timings are kept as a fallback). */
   preferred: Timing;
-  /** Show translations under the lyrics when the source has them. Display only: lyrics are found the same way. */
+  /** Show translations under the lyrics when the source has them. */
   translation: boolean;
+  /** While translations are shown, keep looking for lyrics that have them, as `preferred` does for timing. */
+  preferTranslations: boolean;
   /** Show Chinese translations as sent, or converted to Traditional (Taiwan) or Simplified (Mainland). Display only, like `translation`. */
   chinese: 'sent' | Script;
 }
@@ -43,6 +45,7 @@ function defaults(): SettingsData {
     config: {},
     preferred: 'word',
     translation: true,
+    preferTranslations: false,
     chinese: preferredChinese(),
   };
 }
@@ -62,6 +65,7 @@ function load(): SettingsData {
       config: saved.config ?? {},
       preferred: saved.preferred ?? d.preferred,
       translation: saved.translation ?? d.translation,
+      preferTranslations: saved.preferTranslations ?? d.preferTranslations,
       chinese: savedChinese(saved) ?? d.chinese,
     };
   } catch {
@@ -81,9 +85,15 @@ class Settings {
     return this.data.order.map((id) => PROVIDERS.find((p) => p.id === id)!).filter((p) => p && !this.data.disabled.includes(p.id));
   }
 
+  /** Whether lyric selection should prefer translated lyrics: only while translations are shown. */
+  get wantsTranslations(): boolean {
+    return this.data.translation && this.data.preferTranslations;
+  }
+
   /** A string that changes whenever lyric selection would, for cache keys. */
   get signature(): string {
-    return JSON.stringify([this.providers.map((p) => p.id), this.data.preferred]);
+    // The translation preference is added only when on, so lyrics cached before it existed stay valid.
+    return JSON.stringify([this.providers.map((p) => p.id), this.data.preferred, ...(this.wantsTranslations ? ['translations'] : [])]);
   }
 
   configOf(id: string): Record<string, string> {
