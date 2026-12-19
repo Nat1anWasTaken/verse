@@ -13,6 +13,7 @@
   import Marquee from './ui/Marquee.svelte';
   import Spinner from './ui/Spinner.svelte';
   import { rise } from '../lib/motion.ts';
+  import { watchIdle } from 'synced-lyrics';
 
   let { onlogout, player: given }: { onlogout: () => void; player?: Player } = $props();
 
@@ -37,6 +38,31 @@
     if (t === 'tv' || t === 'castvideo' || t === 'stb') return 'tv';
     return 'speaker';
   }
+
+  // Idle (desktop layout only, see the CSS): after 3 s without the pointer
+  // moving, with the pointer outside the window, or with the window in the
+  // background, the controls fade and the artwork and title settle into the
+  // middle of their column. Never while a panel takes the lyrics' place.
+  let screen = $state<HTMLElement>();
+  let controls = $state<HTMLElement>();
+  let idle = $state(false);
+  let idleShift = $state(0);
+  $effect(() => {
+    if (!screen) return;
+    const watcher = watchIdle(screen, { attribute: null, onChange: (v) => (idle = v) });
+    return () => {
+      watcher.stop();
+      idle = false;
+    };
+  });
+  // The artwork and title move down by half the controls' height, which centres them.
+  $effect(() => {
+    const el = controls;
+    if (!el) return;
+    const ro = new ResizeObserver(() => (idleShift = el.offsetHeight / 2));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
 
   const np = $derived(player.nowPlaying);
   const artists = $derived(np?.track.artists.join(', ') ?? '');
@@ -88,7 +114,7 @@
 
 <am-lyrics-background class="bg" src={np?.coverUrl ?? '/icons/backdrop.png'}>
   {#if np}
-    <div class="screen">
+    <div class={['screen', { idle: idle && panel === 'lyrics' }]} style:--idle-shift="{idleShift}px" bind:this={screen}>
       <div class="art" class:paused={!player.anchor.playing}>
         <am-cover src={np.coverUrl} alt={np.albumName} loading="eager" crossorigin="anonymous"></am-cover>
       </div>
@@ -118,7 +144,7 @@
         {/if}
       </section>
 
-      <footer class="controls">
+      <footer class="controls" bind:this={controls}>
         <Controls {player} />
         {#if player.error}<p class="error" role="status" transition:rise={{ y: -6 }}>{player.error}</p>{/if}
       </footer>
@@ -361,6 +387,69 @@
     }
     .lyrics {
       margin-left: calc(22.2vw - var(--col) / 2);
+    }
+
+    /* Idle: the progress bar, transport and the title's buttons fade, the title
+       widens over the buttons' room to the column's end, and the artwork and
+       title slide down by half the controls' height. Each fade and move is on
+       the element that carries plus-lighter: opacity or a transform on a
+       wrapper would isolate the blend while it runs. */
+    /* translate is set awake too (to 0), so the title is composited the same way
+       whether or not it has moved, and doesn't change brightness as it starts. */
+    .art,
+    h1,
+    .titles p {
+      translate: 0 0;
+      transition: translate 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .titles {
+      transition: margin-right 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .controls :global(am-progress),
+    .controls :global(am-icon-button) {
+      transition:
+        opacity 0.35s ease 0.1s,
+        visibility 0s;
+    }
+    /* IconButton keeps its press spring (from .press) alongside the fade. */
+    .actions :global(.icon-button) {
+      transition:
+        transform var(--spring-bouncy-ms) var(--spring-bouncy),
+        background-color 0.25s ease,
+        opacity 0.35s ease 0.1s,
+        visibility 0s;
+    }
+    .screen.idle {
+      cursor: none;
+    }
+    .screen.idle .art,
+    .screen.idle h1,
+    .screen.idle .titles p {
+      translate: 0 var(--idle-shift);
+    }
+    /* The buttons (2 × 28.7 pt, 17.3 pt apart) and the 12 pt gap before them. */
+    .screen.idle .titles {
+      margin-right: calc(-86.7 * var(--u));
+    }
+    .screen.idle .controls :global(am-progress),
+    .screen.idle .controls :global(am-icon-button),
+    .screen.idle .actions :global(.icon-button) {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        transform var(--spring-bouncy-ms) var(--spring-bouncy),
+        background-color 0.25s ease,
+        opacity 0.35s ease,
+        visibility 0s 0.35s;
+    }
+  }
+  @media (min-width: 820px) and (orientation: landscape) and (prefers-reduced-motion: reduce) {
+    .art,
+    h1,
+    .titles p,
+    .titles {
+      transition: none;
     }
   }
 
