@@ -36,11 +36,14 @@
   aria-hidden="true"
 >
   {#if name === 'quote'}
-    <path d="M12 3.6c5 0 9 3.2 9 7.3s-4 7.3-9 7.3c-.9 0-1.8-.1-2.6-.3L5 20.4l.9-3.8C4 15.3 3 13.2 3 10.9 3 6.8 7 3.6 12 3.6Z" />
-    <path
-      d="M8.3 9.2h2.4v2.2c0 1.4-.7 2.3-1.9 2.7M13.3 9.2h2.4v2.2c0 1.4-.7 2.3-1.9 2.7"
-      stroke-width={weight * 0.85}
-    />
+    <path d="M12 3.5c5 0 9 3.3 9 7.4s-4 7.4-9 7.4c-1 0-2-.1-2.9-.4L4.6 20.2l1.1-3.7C4 15.1 3 13.1 3 10.9 3 6.8 7 3.5 12 3.5Z" />
+    <!-- Two filled closing quotes (”): a dot with a curled tail each. -->
+    <g fill="currentColor" stroke="none">
+      <circle cx="9.2" cy="10" r="1.95" />
+      <path d="M11.15 10c0 2.3-1.15 3.85-3.1 4.5-.45.15-.75-.5-.35-.75.9-.55 1.4-1.35 1.5-2.45Z" />
+      <circle cx="14.8" cy="10" r="1.95" />
+      <path d="M16.75 10c0 2.3-1.15 3.85-3.1 4.5-.45.15-.75-.5-.35-.75.9-.55 1.4-1.35 1.5-2.45Z" />
+    </g>
   {:else if name === 'more'}
     <circle cx="5.5" cy="12" r="1.9" fill="currentColor" stroke="none" />
     <circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none" />
