@@ -11,7 +11,10 @@ export default {
   fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/proxy') {
-      const allowedOrigins = (env.VERSE_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+      const allowedOrigins = (env.VERSE_ALLOWED_ORIGINS ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
       return handleProxy(request, { allowedOrigins });
     }
     return env.ASSETS.fetch(request);

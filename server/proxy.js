@@ -148,7 +148,11 @@ export async function handleProxy(request, options = {}) {
     if (key === 'host' || key === 'content-length' || key.startsWith('x-forwarded') || key === 'connection') continue;
     headers.set(key, String(v));
   }
-  if (!headers.has('user-agent')) headers.set('user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
+  if (!headers.has('user-agent'))
+    headers.set(
+      'user-agent',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    );
   /** @type {BodyInit | undefined} */
   let body;
   if (spec.body != null && method !== 'GET' && method !== 'HEAD') {
@@ -188,6 +192,11 @@ export default {
    */
   fetch(request, env) {
     const list = env?.VERSE_ALLOWED_ORIGINS ?? globalThis.process?.env?.VERSE_ALLOWED_ORIGINS ?? '';
-    return handleProxy(request, { allowedOrigins: list.split(',').map((s) => s.trim()).filter(Boolean) });
+    return handleProxy(request, {
+      allowedOrigins: list
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    });
   },
 };

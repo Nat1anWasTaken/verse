@@ -134,7 +134,9 @@ test('LRC: multiple stamps, fractions, offset, sorting', () => {
 });
 
 test('Lyricify Syllable: alignment, background lines, bracketed last line', () => {
-  const data = LyricifySyllable.parse('[type:LyricifySyllable]\n[4]Hi (1000,300)there(1300,600)\n[8](oh)(1400,500)\n[5]Yo (2000,300)\n[0](last)(3000,200)');
+  const data = LyricifySyllable.parse(
+    '[type:LyricifySyllable]\n[4]Hi (1000,300)there(1300,600)\n[8](oh)(1400,500)\n[5]Yo (2000,300)\n[0](last)(3000,200)',
+  );
   assert.equal(data.lines!.length, 2);
   assert.equal(data.lines![0].lyricsAlignment, 'Left');
   assert.equal(data.lines![0].subLine?.text, '(oh)');
@@ -156,7 +158,17 @@ test('Spotify and Musixmatch JSON', () => {
       lyrics: {
         syncType: 'SYLLABLE_SYNCED',
         provider: 'MusixMatch',
-        lines: [{ startTimeMs: '1000', endTimeMs: '0', words: 'Hi there', syllables: [{ startTimeMs: '1000', endTimeMs: '1300', numChars: '3' }, { startTimeMs: 1300, endTimeMs: 1900, numChars: 5 }] }],
+        lines: [
+          {
+            startTimeMs: '1000',
+            endTimeMs: '0',
+            words: 'Hi there',
+            syllables: [
+              { startTimeMs: '1000', endTimeMs: '1300', numChars: '3' },
+              { startTimeMs: 1300, endTimeMs: 1900, numChars: 5 },
+            ],
+          },
+        ],
       },
     }),
   )!;
@@ -166,9 +178,30 @@ test('Spotify and Musixmatch JSON', () => {
     ['Hi ', 1000, 1300],
     ['there', 1300, 1900],
   ]);
-  const rich = [{ ts: 12.5, te: 14.0, x: 'Hi there', l: [{ c: 'Hi', o: 0 }, { c: ' ', o: 0.4 }, { c: 'there', o: 0.5 }] }];
+  const rich = [
+    {
+      ts: 12.5,
+      te: 14.0,
+      x: 'Hi there',
+      l: [
+        { c: 'Hi', o: 0 },
+        { c: ' ', o: 0.4 },
+        { c: 'there', o: 0.5 },
+      ],
+    },
+  ];
   const mx = Musixmatch.parse(
-    JSON.stringify({ message: { body: { macro_calls: { 'track.richsync.get': { message: { header: { status_code: 200 }, body: { richsync: { richsync_body: JSON.stringify(rich) } } } } } } } }),
+    JSON.stringify({
+      message: {
+        body: {
+          macro_calls: {
+            'track.richsync.get': {
+              message: { header: { status_code: 200 }, body: { richsync: { richsync_body: JSON.stringify(rich) } } },
+            },
+          },
+        },
+      },
+    }),
   )!;
   assert.deepEqual(words(mx.lines![0]), [
     ['Hi', 12500, 12900],
@@ -181,7 +214,21 @@ test('Spotify and Musixmatch JSON', () => {
     ['there', 13000, 14000],
   ]);
   const lrc = Musixmatch.parse(
-    JSON.stringify({ message: { body: { macro_calls: { 'track.richsync.get': { message: { header: { status_code: 404 } } }, 'track.subtitles.get': { message: { header: { status_code: 200 }, body: { subtitle_list: [{ subtitle: { subtitle_body: '[00:01.00]a\n[00:02.00]b', subtitle_language: 'en' } }] } } } } } } }),
+    JSON.stringify({
+      message: {
+        body: {
+          macro_calls: {
+            'track.richsync.get': { message: { header: { status_code: 404 } } },
+            'track.subtitles.get': {
+              message: {
+                header: { status_code: 200 },
+                body: { subtitle_list: [{ subtitle: { subtitle_body: '[00:01.00]a\n[00:02.00]b', subtitle_language: 'en' } }] },
+              },
+            },
+          },
+        },
+      },
+    }),
   )!;
   assert.equal(lrc.file?.syncTypes, 'LineSynced');
   assert.deepEqual(lrc.trackMetadata?.language, ['en']);
@@ -194,7 +241,10 @@ test('format detection and ParseHelper', () => {
   assert.equal(getLyricsTypes(fixture('lrc-yellow-netease.lrc')), 'Lrc');
   assert.equal(getLyricsTypes('[type:LyricifyLines]\n[0,100]x'), 'LyricifyLines');
   assert.equal(getLyricsTypes('[4]x(0,100)'), 'LyricifySyllable');
-  assert.equal(getLyricsTypes('<?xml version="1.0"?><QrcInfos><LyricInfo><Lyric_1 LyricContent="[0,1]a(0,1)"/></LyricInfo></QrcInfos>'), 'QrcFull');
+  assert.equal(
+    getLyricsTypes('<?xml version="1.0"?><QrcInfos><LyricInfo><Lyric_1 LyricContent="[0,1]a(0,1)"/></LyricInfo></QrcInfos>'),
+    'QrcFull',
+  );
   assert.equal(getLyricsTypes('<tt xmlns="http://www.w3.org/ns/ttml"><body/></tt>'), 'Ttml');
   assert.equal(getLyricsTypes('{"lyrics":{"syncType":"LINE_SYNCED","lines":[]}}'), 'Spotify');
   assert.equal(getLyricsTypes('just text'), 'Unknown');
@@ -229,7 +279,12 @@ test('optimization helpers', () => {
     line.syllables!.map((s) => s.text),
     ['Hi ', 'you!'],
   );
-  const down = downgradeToLineSynced(syllableLine([{ text: 'a', startTime: 10, endTime: 20 }, { text: 'b', startTime: 20, endTime: 30 }]));
+  const down = downgradeToLineSynced(
+    syllableLine([
+      { text: 'a', startTime: 10, endTime: 20 },
+      { text: 'b', startTime: 20, endTime: 30 },
+    ]),
+  );
   assert.deepEqual([down.text, down.startTime, down.endTime, down.syllables], ['ab', 10, 30, undefined]);
   assert.equal(clean('Damn this ass', false), 'D**n this a*s');
   assert.equal(computeTextSame('abcd', 'abed'), 75);
@@ -256,7 +311,10 @@ test('convert: whitespace ends words, times become seconds, ends are filled in',
   );
   const krc = toSyncedLyrics(Krc.parse(fixture('krc-yellow.krc')))!;
   assert.equal(krc.sync, 'word');
-  assert.deepEqual(krc.lyrics!.lines[0].syllables.map((s) => s.text), ['Coldplay ', '- ', 'Yellow']);
+  assert.deepEqual(
+    krc.lyrics!.lines[0].syllables.map((s) => s.text),
+    ['Coldplay ', '- ', 'Yellow'],
+  );
   const lrc = toSyncedLyrics(Lrc.parse('[00:01.00]a\n[00:30.00]b\n[00:31.00]\n'))!;
   assert.equal(lrc.sync, 'line');
   assert.deepEqual(
@@ -270,7 +328,13 @@ test('convert: whitespace ends words, times become seconds, ends are filled in',
   assert.deepEqual(bg.lyrics!.lines[0].background, [{ text: 'oh', start: 1.4, end: 1.9 }]);
   const right = toSyncedLyrics(LyricifySyllable.parse('[2]Yo(1000,300)'))!;
   assert.equal(right.lyrics!.lines[0].align, 'end');
-  const plain = toSyncedLyrics({ file: { type: 'Musixmatch', syncTypes: 'Unsynced' }, lines: [{ text: 'one', lyricsAlignment: 'Unspecified' }, { text: 'two', lyricsAlignment: 'Unspecified' }] });
+  const plain = toSyncedLyrics({
+    file: { type: 'Musixmatch', syncTypes: 'Unsynced' },
+    lines: [
+      { text: 'one', lyricsAlignment: 'Unspecified' },
+      { text: 'two', lyricsAlignment: 'Unspecified' },
+    ],
+  });
   assert.deepEqual(plain, { sync: 'plain', text: 'one\ntwo' });
   assert.equal(toSyncedLyrics({ lines: [] }), null);
 });

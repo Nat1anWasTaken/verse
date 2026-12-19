@@ -26,7 +26,11 @@ const mediaUserToken = (ctx: ApiContext) => ctx.config.mediaUserToken?.trim() ||
 function headers(ctx: ApiContext): Record<string, string> {
   const s = state(ctx);
   const language = s.language || 'en-US';
-  const h: Record<string, string> = { Origin: 'https://music.apple.com', Accept: 'application/json', 'Accept-Language': `${language},en;q=0.9` };
+  const h: Record<string, string> = {
+    Origin: 'https://music.apple.com',
+    Accept: 'application/json',
+    'Accept-Language': `${language},en;q=0.9`,
+  };
   if (s.accessToken) h.Authorization = `Bearer ${s.accessToken}`;
   const mut = mediaUserToken(ctx);
   if (mut) h['media-user-token'] = mut;
@@ -97,7 +101,8 @@ async function getWithAccessTokenRetry(ctx: ApiContext, url: string, allowRetry 
     res = await ctx.http.request(url, { headers: headers(ctx) });
     if (res.ok) return res.text();
   }
-  if (res.status === 401 || res.status === 403) throw new ProviderError('auth_required', `Apple Music answered ${res.status}: check the media user token`);
+  if (res.status === 401 || res.status === 403)
+    throw new ProviderError('auth_required', `Apple Music answered ${res.status}: check the media user token`);
   if (res.status === 404) throw new ProviderError('unavailable', 'Apple Music has no such song in this storefront');
   throw new ProviderError('transport_error', `Apple Music answered ${res.status}`);
 }
@@ -162,7 +167,11 @@ export interface SongData {
 }
 
 /** `Search(keyword, limit)` */
-export async function search(ctx: ApiContext, keyword: string, limit = 20): Promise<{ results?: { songs?: { data?: SongData[] } } } | null> {
+export async function search(
+  ctx: ApiContext,
+  keyword: string,
+  limit = 20,
+): Promise<{ results?: { songs?: { data?: SongData[] } } } | null> {
   await ensureInitAsync(ctx);
   const { storefront = 'us', language = 'en-US' } = state(ctx);
   const url = `https://amp-api.music.apple.com/v1/catalog/${storefront}/search?term=${encodeURIComponent(keyword)}&types=songs&limit=${limit}&l=${encodeURIComponent(language)}`;

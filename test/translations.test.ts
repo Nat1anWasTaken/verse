@@ -24,7 +24,12 @@ test('translations: QQ Music QRC and its LRC translation (end to end)', async ()
   assert.ok(translated > merged.lines!.length / 2, `${translated} of ${merged.lines!.length}`);
   const out = toSyncedLyrics(merged)!;
   assert.equal(out.sync, 'word');
-  const line = out.lyrics!.lines.find((l) => l.syllables.map((s) => s.text).join('').startsWith('Look at the stars')) as { translation?: string };
+  const line = out.lyrics!.lines.find((l) =>
+    l.syllables
+      .map((s) => s.text)
+      .join('')
+      .startsWith('Look at the stars'),
+  ) as { translation?: string };
   assert.equal(line.translation, '仰望天上的星星');
 });
 
@@ -84,5 +89,8 @@ test('translations: KRC translations reach the converted lyrics', () => {
 test('translations: plain LRC keeps working without a translation', () => {
   const lrc = Lrc.parse('[00:01.00]a\n[00:02.00]b');
   assert.equal(withTranslations(lrc, undefined), lrc);
-  assert.equal(toSyncedLyrics(lrc)!.lyrics!.lines.every((l) => !('translation' in l)), true);
+  assert.equal(
+    toSyncedLyrics(lrc)!.lyrics!.lines.every((l) => !('translation' in l)),
+    true,
+  );
 });

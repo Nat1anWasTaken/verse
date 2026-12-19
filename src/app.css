@@ -1,6 +1,7 @@
 :root {
   color-scheme: dark;
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', 'PingFang TC', 'PingFang SC', 'Hiragino Sans', 'Noto Sans', 'Noto Sans TC',
+  --font:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', 'PingFang TC', 'PingFang SC', 'Hiragino Sans', 'Noto Sans', 'Noto Sans TC',
     'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR', system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', var(--font);
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;

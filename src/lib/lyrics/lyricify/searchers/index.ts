@@ -134,16 +134,14 @@ export const netease = base('Netease', 'Netease Cloud Music', async (ctx, search
   }
   const songs = (result as neteaseApi.SearchResult | null)?.result?.songs;
   if (!songs) return null;
-  return songs.map(
-    (song): SearchResult => ({
-      searcher: 'Netease',
-      id: song.id,
-      title: song.name,
-      artists: song.artists.map((s) => s.name),
-      album: song.album?.name ?? '',
-      durationMs: Math.trunc(song.duration),
-    }),
-  );
+  return songs.map((song): SearchResult => ({
+    searcher: 'Netease',
+    id: song.id,
+    title: song.name,
+    artists: song.artists.map((s) => s.name),
+    album: song.album?.name ?? '',
+    durationMs: Math.trunc(song.duration),
+  }));
 });
 
 // KugouSearcher.cs / KugouSearchResult.cs
@@ -198,17 +196,15 @@ export const appleMusic = base('AppleMusic', 'Apple Music', async (ctx, searchSt
   try {
     const songs = (await appleMusicApi.search(ctx, searchString, 20))?.results?.songs?.data;
     if (!songs?.length) return null;
-    return songs.map(
-      (song): SearchResult => ({
-        searcher: 'AppleMusic',
-        id: song.id ?? '',
-        title: song.attributes?.name ?? '',
-        artists: song.attributes?.artistName?.trim() ? splitAppleArtists(song.attributes.artistName) : [],
-        album: song.attributes?.albumName ?? '',
-        durationMs: song.attributes?.durationInMillis ?? 0,
-        isrc: song.attributes?.isrc,
-      }),
-    );
+    return songs.map((song): SearchResult => ({
+      searcher: 'AppleMusic',
+      id: song.id ?? '',
+      title: song.attributes?.name ?? '',
+      artists: song.attributes?.artistName?.trim() ? splitAppleArtists(song.attributes.artistName) : [],
+      album: song.attributes?.albumName ?? '',
+      durationMs: song.attributes?.durationInMillis ?? 0,
+      isrc: song.attributes?.isrc,
+    }));
   } catch (e) {
     return rethrowAppErrors(e);
   }
@@ -344,10 +340,21 @@ export const musixmatch: Searcher = {
   async search(ctx, track) {
     const title = track.title ?? '';
     const artist = track.artists.join(', ');
-    const tracks = await musixmatchApi.searchTracksAsync(ctx, null, title, artist, track.durationMs && track.durationMs > 0 ? Math.trunc(track.durationMs / 1000) : null);
+    const tracks = await musixmatchApi.searchTracksAsync(
+      ctx,
+      null,
+      title,
+      artist,
+      track.durationMs && track.durationMs > 0 ? Math.trunc(track.durationMs / 1000) : null,
+    );
     const results = tracks.map(musixmatchResult);
     if (!title.trim()) return results;
-    const metadata: TrackMultiArtistMetadata = { title, artists: artist ? artist.split(', ') : [], albumArtists: [], durationMs: track.durationMs };
+    const metadata: TrackMultiArtistMetadata = {
+      title,
+      artists: artist ? artist.split(', ') : [],
+      albumArtists: [],
+      durationMs: track.durationMs,
+    };
     for (const r of results) r.matchType = compareTrack(metadata, r);
     return results.sort((x, y) => (y.matchType as number) - (x.matchType as number));
   },

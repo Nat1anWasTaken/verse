@@ -21,14 +21,7 @@ export interface Track {
 export type Sync = 'word' | 'line' | 'plain';
 
 export type Status =
-  | Sync
-  | 'instrumental'
-  | 'no_match'
-  | 'unavailable'
-  | 'auth_required'
-  | 'rate_limited'
-  | 'transport_error'
-  | 'parse_error';
+  Sync | 'instrumental' | 'no_match' | 'unavailable' | 'auth_required' | 'rate_limited' | 'transport_error' | 'parse_error';
 
 /**
  * What a provider returns for a track. `lyrics` (seconds, the `synced-lyrics`

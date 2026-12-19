@@ -47,7 +47,8 @@ export function withTranslations(data: LyricsData, lrc: string | null | undefine
   let lo = 0;
   source.forEach((src, si) => {
     while (lo < targets.length && targets[lo].t < src.t - TOLERANCE_MS) lo++;
-    for (let ti = lo; ti < targets.length && targets[ti].t <= src.t + TOLERANCE_MS; ti++) pairs.push({ s: si, t: ti, d: Math.abs(targets[ti].t - src.t) });
+    for (let ti = lo; ti < targets.length && targets[ti].t <= src.t + TOLERANCE_MS; ti++)
+      pairs.push({ s: si, t: ti, d: Math.abs(targets[ti].t - src.t) });
   });
   pairs.sort((a, b) => a.d - b.d || a.s - b.s);
   const assigned = new Map<number, string>(); // line index → translation

@@ -9,7 +9,8 @@ import { hasChinese } from '../general/string.ts';
 
 export type TrackInfo = TrackMetadata | TrackMultiArtistMetadata;
 
-const isMulti = (t: TrackInfo | null | undefined): t is TrackMultiArtistMetadata => !!t && Array.isArray((t as TrackMultiArtistMetadata).artists);
+const isMulti = (t: TrackInfo | null | undefined): t is TrackMultiArtistMetadata =>
+  !!t && Array.isArray((t as TrackMultiArtistMetadata).artists);
 const artistOf = (t: TrackInfo): string | undefined => (isMulti(t) ? t.artists.join(', ') : t.artist);
 const isNullOrWhiteSpace = (s: string | null | undefined) => s == null || s.trim() === '';
 
@@ -114,6 +115,7 @@ export function isInfoLine(text: string | null | undefined, trackInfo?: TrackInf
   return true;
 }
 
+// prettier-ignore
 export const TITLE_LINE_INFO_DICT: string[] = [
   "音", "声", "词", "曲", "鼓", "笛", "编曲", "吉他", "吉它", "贝斯", "缩混", "胡琴", "扬琴", "提琴", "录音", "弦乐", "键盘", "钢琴", "童声",
   "助理", "古筝", "琵琶", "笛子", "二胡", "唢呐", "出品", "和声", "和音", "编写", "混音", "封面", "营销", "发行", "制作", "监制", "策划", "企划",
@@ -194,7 +196,9 @@ function looksLikeTitleAndArtistLine(line: string, trackInfo: TrackInfo): boolea
   if (isNullOrWhiteSpace(line)) return false;
   const lineNorm = (line ?? '').toLowerCase().replaceAll('’', "'");
   const titleNorm = toSC((trackInfo.title ?? '').toLowerCase(), true).replaceAll('’', "'");
-  const artistNorm = toSC((artistOf(trackInfo) ?? '').toLowerCase(), true).replaceAll('’', "'").replaceAll(', ', '/');
+  const artistNorm = toSC((artistOf(trackInfo) ?? '').toLowerCase(), true)
+    .replaceAll('’', "'")
+    .replaceAll(', ', '/');
   const titleHit = containsTitle(lineNorm, titleNorm);
   const artistHit = containsArtists(lineNorm, trackInfo, artistNorm);
   if (titleHit && artistHit) return true;

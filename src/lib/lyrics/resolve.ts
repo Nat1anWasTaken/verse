@@ -58,7 +58,12 @@ function failure(source: string, e: unknown): Result {
 }
 
 /** One provider's best answer for the track. */
-export async function runProvider(p: ProviderInfo, track: Track, ctx: Context, o: Pick<ResolveOptions, 'preferred' | 'minimumMatch' | 'strongMatch'>): Promise<Result> {
+export async function runProvider(
+  p: ProviderInfo,
+  track: Track,
+  ctx: Context,
+  o: Pick<ResolveOptions, 'preferred' | 'minimumMatch' | 'strongMatch'>,
+): Promise<Result> {
   const minimum = o.minimumMatch ?? MatchType.Medium;
   const strong = o.strongMatch ?? MatchType.High;
   let fail: Result = { source: p.id, status: 'no_match' };
@@ -82,7 +87,8 @@ export async function runProvider(p: ProviderInfo, track: Track, ctx: Context, o
   }
   const seen = new Set<string>();
   const eligible = hits.filter((h) => (h.matchType ?? MatchType.NoMatch) >= minimum && !seen.has(h.id) && seen.add(h.id)).slice(0, 3);
-  if (!eligible.length) return { source: p.id, status: 'no_match', message: hits.length ? 'no candidate matched well enough' : 'no search results' };
+  if (!eligible.length)
+    return { source: p.id, status: 'no_match', message: hits.length ? 'no candidate matched well enough' : 'no search results' };
   let best: Result | undefined;
   for (const c of eligible) {
     let r: Result;
@@ -114,12 +120,18 @@ export async function resolve(track: Track, o: ResolveOptions): Promise<Resoluti
   const active = o.providers.filter((p) => (p.appliesTo?.(track) ?? true) && (p.isConfigured?.(o.configOf(p.id)) ?? true));
   const attempts: Result[] = o.providers
     .filter((p) => !active.includes(p))
-    .map((p) => ({ source: p.id, status: p.appliesTo?.(track) === false ? 'unavailable' : 'auth_required', message: p.appliesTo?.(track) === false ? 'not for this track' : 'not set up' }));
+    .map((p) => ({
+      source: p.id,
+      status: p.appliesTo?.(track) === false ? 'unavailable' : 'auth_required',
+      message: p.appliesTo?.(track) === false ? 'not for this track' : 'not set up',
+    }));
 
   const tasks = active.map((p) => {
     const ctx: Context = { http, signal, config: o.configOf(p.id), store: o.storeOf(p.id), spotifyUser: o.spotifyUser };
     const run = runProvider(p, track, ctx, o).catch((e): Result => failure(p.id, e));
-    const timer = new Promise<Result>((r) => setTimeout(() => r({ source: p.id, status: 'transport_error', message: 'timed out' }), timeout));
+    const timer = new Promise<Result>((r) =>
+      setTimeout(() => r({ source: p.id, status: 'transport_error', message: 'timed out' }), timeout),
+    );
     return Promise.race([run, timer]).then((r) => {
       o.onResult?.(r);
       return r;
@@ -143,5 +155,12 @@ export async function resolve(track: Track, o: ResolveOptions): Promise<Resoluti
   // The most informative failure: something was found but unusable > needs setup > nothing.
   const order: Status[] = ['parse_error', 'rate_limited', 'transport_error', 'unavailable', 'no_match', 'auth_required'];
   const worst = [...attempts].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))[0];
-  return { result: { source: worst?.source ?? '', status: worst?.status === 'auth_required' ? 'no_match' : (worst?.status ?? 'no_match'), message: worst?.message }, attempts };
+  return {
+    result: {
+      source: worst?.source ?? '',
+      status: worst?.status === 'auth_required' ? 'no_match' : (worst?.status ?? 'no_match'),
+      message: worst?.message,
+    },
+    attempts,
+  };
 }

@@ -67,7 +67,9 @@ export function withConvertedTranslations(lyrics: LyricsInput, script: Script, t
   const hit = typeof lyrics === 'string' ? doneText[script].get(lyrics) : done[script].get(lyrics);
   if (hit) return hit;
   // Only text has to be parsed; the JSON model is converted line by line as it is.
-  const source = (typeof lyrics === 'string' ? normalizeLyrics(lyrics).lines : Array.isArray(lyrics) ? lyrics : lyrics.lines) as LyricLine[];
+  const source = (
+    typeof lyrics === 'string' ? normalizeLyrics(lyrics).lines : Array.isArray(lyrics) ? lyrics : lyrics.lines
+  ) as LyricLine[];
   const lines = source.map((l): LyricLine => (l.translation && HAN.test(l.translation) ? { ...l, translation: to(l.translation) } : l));
   const out = { lines } as Lyrics;
   if (typeof lyrics === 'string') {

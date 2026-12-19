@@ -53,7 +53,11 @@ function formatWait(s: number) {
 async function call<T = unknown>(path: string, init: RequestInit = {}, retried = false): Promise<T | null> {
   const res = await fetch(BASE + path, {
     ...init,
-    headers: { Authorization: `Bearer ${await accessToken(retried)}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+    headers: {
+      Authorization: `Bearer ${await accessToken(retried)}`,
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init.headers,
+    },
   });
   if (res.status === 401 && !retried) return call(path, init, true);
   // The player commands are documented to answer 204 with no body, but they
@@ -61,7 +65,8 @@ async function call<T = unknown>(path: string, init: RequestInit = {}, retried =
   // means the command was accepted, so only parse what is actually JSON.
   const { json, invalid } = res.status === 204 ? { json: null, invalid: false } : await readJson(res);
   // A read (GET) needs its answer: an unreadable one is not "nothing playing".
-  if (res.ok && invalid && (init.method ?? 'GET') === 'GET') throw new SpotifyError(res.status, `Spotify sent an unreadable answer (${res.status})`);
+  if (res.ok && invalid && (init.method ?? 'GET') === 'GET')
+    throw new SpotifyError(res.status, `Spotify sent an unreadable answer (${res.status})`);
   if (!res.ok) {
     const retryAfter = Number(res.headers.get('retry-after')) || undefined;
     const reason: string | undefined = json?.error?.reason;
@@ -114,4 +119,5 @@ export const pause = () => call('/me/player/pause', { method: 'PUT' });
 export const next = () => call('/me/player/next', { method: 'POST' });
 export const previous = () => call('/me/player/previous', { method: 'POST' });
 export const seek = (ms: number) => call(`/me/player/seek?position_ms=${Math.max(0, Math.round(ms))}`, { method: 'PUT' });
-export const transfer = (deviceId: string, play = true) => call('/me/player', { method: 'PUT', body: JSON.stringify({ device_ids: [deviceId], play }) });
+export const transfer = (deviceId: string, play = true) =>
+  call('/me/player', { method: 'PUT', body: JSON.stringify({ device_ids: [deviceId], play }) });

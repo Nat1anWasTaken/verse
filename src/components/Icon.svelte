@@ -37,10 +37,7 @@
 >
   {#if name === 'quote'}
     <path d="M12 3.6c5 0 9 3.2 9 7.3s-4 7.3-9 7.3c-.9 0-1.8-.1-2.6-.3L5 20.4l.9-3.8C4 15.3 3 13.2 3 10.9 3 6.8 7 3.6 12 3.6Z" />
-    <path
-      d="M8.3 9.2h2.4v2.2c0 1.4-.7 2.3-1.9 2.7M13.3 9.2h2.4v2.2c0 1.4-.7 2.3-1.9 2.7"
-      stroke-width={weight * 0.85}
-    />
+    <path d="M8.3 9.2h2.4v2.2c0 1.4-.7 2.3-1.9 2.7M13.3 9.2h2.4v2.2c0 1.4-.7 2.3-1.9 2.7" stroke-width={weight * 0.85} />
   {:else if name === 'more'}
     <circle cx="5.5" cy="12" r="1.9" fill="currentColor" stroke="none" />
     <circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none" />

@@ -53,12 +53,15 @@
       <div class="setup" in:rise={{ delay: 160 }}>
         <TextField variant="inset" label="Spotify Client ID" mono bind:value={clientId} placeholder="32 hex characters" />
         <p class="hint">
-          Create an app at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">developer.spotify.com</a>, tick
+          Create an app at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">developer.spotify.com</a>,
+          tick
           <em>Web API</em>, and add this redirect URI:
         </p>
         <button class="uri press" onclick={copyUri} title="Copy">
           <code>{redirectUri()}</code>
-          <span class="copy" class:copied>{#if copied}<Icon name="check" size={15} weight={2.6} /> Copied{:else}Copy{/if}</span>
+          <span class="copy" class:copied>
+            {#if copied}<Icon name="check" size={15} weight={2.6} /> Copied{:else}Copy{/if}
+          </span>
         </button>
       </div>
     {/if}
@@ -74,7 +77,9 @@
       {#if message || error}<p class="error" role="alert" in:rise={{ y: -4 }}>{message ?? error}</p>{/if}
       <a class="demo press" href="/?demo">Try the Demo</a>
     </div>
-    <p class="hint small" in:rise={{ delay: 260 }}>Controlling playback needs Spotify Premium. Your Spotify login stays in this browser; lyric lookups go through this app's proxy.</p>
+    <p class="hint small" in:rise={{ delay: 260 }}>
+      Controlling playback needs Spotify Premium. Your Spotify login stays in this browser; lyric lookups go through this app's proxy.
+    </p>
   </main>
 </am-lyrics-background>
 

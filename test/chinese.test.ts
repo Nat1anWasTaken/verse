@@ -33,7 +33,9 @@ test('chinese: to Simplified, with Mainland forms and words', async () => {
 test('chinese: only translations change, and results are reused per script', async () => {
   const hant = await loadConverter('hant');
   const hans = await loadConverter('hans');
-  const lyrics = { lines: [line(1, '后来', '后来'), line(2, 'Look at the stars', '仰望天上的星星'), line(3, 'no translation'), line(4, '後來', '後來')] };
+  const lyrics = {
+    lines: [line(1, '后来', '后来'), line(2, 'Look at the stars', '仰望天上的星星'), line(3, 'no translation'), line(4, '後來', '後來')],
+  };
   const out = withConvertedTranslations(lyrics, 'hant', hant);
   const lines = out.lines as Line[];
   assert.equal(lines[0].text, '后来'); // the lyrics themselves are left as sent
@@ -56,7 +58,10 @@ test('chinese: which lyrics need the dictionary', () => {
   assert.equal(hasChineseTranslation({ lines: [line(1, 'a', 'We are still here')] }), false);
   assert.equal(hasChineseTranslation({ lines: [line(1, 'a'), line(2, 'b', '在这里')] }), true);
   assert.equal(hasChineseTranslation('<tt><body><p begin="1" end="2">우리</p></body></tt>'), false);
-  assert.equal(hasChineseTranslation('<tt><head><translations><translation><text for="L1">我们</text></translation></translations></head></tt>'), true);
+  assert.equal(
+    hasChineseTranslation('<tt><head><translations><translation><text for="L1">我们</text></translation></translations></head></tt>'),
+    true,
+  );
   assert.equal(hasChineseTranslation('[00:01.00]晴天'), false); // Chinese lyrics, but no translation
 });
 
@@ -65,5 +70,8 @@ test('chinese: any translation counts for the sources panel', () => {
   assert.equal(hasTranslation({ lines: [line(1, 'a'), line(2, 'b', ' ')] }), false);
   assert.equal(hasTranslation({ lines: [line(1, 'a', 'We are still here')] }), true);
   assert.equal(hasTranslation('<tt><body><p begin="1" end="2">우리</p></body></tt>'), false);
-  assert.equal(hasTranslation('<tt><head><translations><translation xml:lang="en"><text for="L1">We</text></translation></translations></head></tt>'), true);
+  assert.equal(
+    hasTranslation('<tt><head><translations><translation xml:lang="en"><text for="L1">We</text></translation></translations></head></tt>'),
+    true,
+  );
 });

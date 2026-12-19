@@ -11,7 +11,10 @@ import { handleProxy } from './proxy.js';
 import { toNodeHandler } from './node-adapter.js';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
-const allowedOrigins = (process.env.VERSE_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const allowedOrigins = (process.env.VERSE_ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 const proxy = toNodeHandler((r) => handleProxy(r, { allowedOrigins }));
 
 const TYPES = {

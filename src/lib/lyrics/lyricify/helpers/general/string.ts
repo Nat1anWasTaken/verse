@@ -184,7 +184,12 @@ export function removeControlChars(value: string, ...excludeChars: string[]): st
 }
 
 export function fixIWords(str: string): string {
-  return str.replaceAll(' i ', ' I ').replaceAll("i'd ", "I'd ").replaceAll("i'm", "I'm").replaceAll("i'll", "I'll").replaceAll("i've", "I've");
+  return str
+    .replaceAll(' i ', ' I ')
+    .replaceAll("i'd ", "I'd ")
+    .replaceAll("i'm", "I'm")
+    .replaceAll("i'll", "I'll")
+    .replaceAll("i've", "I've");
 }
 
 export function removeFrontBackBrackets(str: string): string {

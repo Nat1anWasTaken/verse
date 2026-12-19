@@ -66,6 +66,8 @@ function ip(input: Uint8Array): [number, number] {
   return [s0 >>> 0, s1 >>> 0];
 }
 
+// The eight rows line up bit for bit; keep them one per line.
+// prettier-ignore
 function invIp(s0: number, s1: number, out: Uint8Array) {
   out[3] = bitnumintr(s1, 7, 7) | bitnumintr(s0, 7, 6) | bitnumintr(s1, 15, 5) | bitnumintr(s0, 15, 4) | bitnumintr(s1, 23, 3) | bitnumintr(s0, 23, 2) | bitnumintr(s1, 31, 1) | bitnumintr(s0, 31, 0);
   out[2] = bitnumintr(s1, 6, 7) | bitnumintr(s0, 6, 6) | bitnumintr(s1, 14, 5) | bitnumintr(s0, 14, 4) | bitnumintr(s1, 22, 3) | bitnumintr(s0, 22, 2) | bitnumintr(s1, 30, 1) | bitnumintr(s0, 30, 0);
@@ -79,10 +81,12 @@ function invIp(s0: number, s1: number, out: Uint8Array) {
 
 const lrg = new Uint8Array(6);
 function f(state: number, key: Uint8Array): number {
+  // prettier-ignore
   const t1 =
     bitnumintl(state, 31, 0) | ((state & 0xf0000000) >>> 1) | bitnumintl(state, 4, 5) | bitnumintl(state, 3, 6) |
     ((state & 0x0f000000) >>> 3) | bitnumintl(state, 8, 11) | bitnumintl(state, 7, 12) | ((state & 0x00f00000) >>> 5) |
     bitnumintl(state, 12, 17) | bitnumintl(state, 11, 18) | ((state & 0x000f0000) >>> 7) | bitnumintl(state, 16, 23);
+  // prettier-ignore
   const t2 =
     bitnumintl(state, 15, 0) | ((state & 0x0000f000) << 15) | bitnumintl(state, 20, 5) | bitnumintl(state, 19, 6) |
     ((state & 0x00000f00) << 13) | bitnumintl(state, 24, 11) | bitnumintl(state, 23, 12) | ((state & 0x000000f0) << 11) |

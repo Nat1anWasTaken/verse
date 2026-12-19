@@ -108,7 +108,9 @@ function getXmlType(input: string): LyricsRawTypes {
     if (!root) return 'Unknown';
     if (
       descendantsAndSelf(root).some(
-        (e) => localName(e.name).toLowerCase() === 'lyric_1' && [...e.attributes.keys()].some((a) => localName(a).toLowerCase() === 'lyriccontent'),
+        (e) =>
+          localName(e.name).toLowerCase() === 'lyric_1' &&
+          [...e.attributes.keys()].some((a) => localName(a).toLowerCase() === 'lyriccontent'),
       )
     )
       return 'QrcFull';

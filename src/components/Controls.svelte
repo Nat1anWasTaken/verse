@@ -31,7 +31,11 @@
   <am-progress bind:this={bar} class="bar" seek-on-tap></am-progress>
   <div class="buttons">
     <am-icon-button icon="backward" label="Previous" role="none" onclick={() => player.previous()}></am-icon-button>
-    <am-icon-button icon={player.anchor.playing ? 'pause' : 'play'} label={player.anchor.playing ? 'Pause' : 'Play'} role="none" onclick={() => player.toggle()}
+    <am-icon-button
+      icon={player.anchor.playing ? 'pause' : 'play'}
+      label={player.anchor.playing ? 'Pause' : 'Play'}
+      role="none"
+      onclick={() => player.toggle()}
     ></am-icon-button>
     <am-icon-button icon="forward" label="Next" role="none" onclick={() => player.next()}></am-icon-button>
   </div>

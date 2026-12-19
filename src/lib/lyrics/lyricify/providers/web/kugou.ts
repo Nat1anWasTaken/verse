@@ -50,7 +50,12 @@ export async function getSearchSong(ctx: ApiContext, keywords: string): Promise<
 }
 
 /** `GetSearchLyrics(keywords, duration, hash)` */
-export async function getSearchLyrics(ctx: ApiContext, keywords?: string | null, duration?: number | null, hash?: string | null): Promise<SearchLyricsResponse | null> {
+export async function getSearchLyrics(
+  ctx: ApiContext,
+  keywords?: string | null,
+  duration?: number | null,
+  hash?: string | null,
+): Promise<SearchLyricsResponse | null> {
   const durationPara = duration != null ? `&duration=${duration}` : '';
   const url = `https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&keyword=${encodeURIComponent(keywords ?? '')}${durationPara}&hash=${hash ?? ''}`;
   return parseJson(await ctx.http.text(url, NONE));
@@ -58,7 +63,10 @@ export async function getSearchLyrics(ctx: ApiContext, keywords?: string | null,
 
 /** `Krc.Helper.GetEncryptedLyricsAsync(id, accessKey)` */
 export async function getEncryptedLyrics(ctx: ApiContext, id: string, accessKey: string): Promise<string | null> {
-  const json = await ctx.http.text(`https://lyrics.kugou.com/download?ver=1&client=pc&id=${id}&accesskey=${accessKey}&fmt=krc&charset=utf8`, NONE);
+  const json = await ctx.http.text(
+    `https://lyrics.kugou.com/download?ver=1&client=pc&id=${id}&accesskey=${accessKey}&fmt=krc&charset=utf8`,
+    NONE,
+  );
   return parseJson<{ content?: string }>(json)?.content ?? null;
 }
 

@@ -31,7 +31,10 @@ function rsa(text: string): string {
   const reversed = [...text].reverse().join('');
   let hex = '';
   for (const b of utf8(reversed)) hex += b.toString(16).padStart(2, '0');
-  return modPow(BigInt('0x' + hex), PUBKEY, MODULUS).toString(16).padStart(256, '0').slice(-256);
+  return modPow(BigInt('0x' + hex), PUBKEY, MODULUS)
+    .toString(16)
+    .padStart(256, '0')
+    .slice(-256);
 }
 
 const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';

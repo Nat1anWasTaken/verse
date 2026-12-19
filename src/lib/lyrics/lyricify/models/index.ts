@@ -11,16 +11,7 @@ export type LyricsAlignment = 'Unspecified' | 'Left' | 'Right';
 export type SyncTypes = 'Unknown' | 'SyllableSynced' | 'LineSynced' | 'MixedSynced' | 'Unsynced';
 
 export type LyricsTypes =
-  | 'Unknown'
-  | 'LyricifySyllable'
-  | 'LyricifyLines'
-  | 'Lrc'
-  | 'Qrc'
-  | 'Krc'
-  | 'Yrc'
-  | 'Ttml'
-  | 'Spotify'
-  | 'Musixmatch';
+  'Unknown' | 'LyricifySyllable' | 'LyricifyLines' | 'Lrc' | 'Qrc' | 'Krc' | 'Yrc' | 'Ttml' | 'Spotify' | 'Musixmatch';
 
 /** Times are milliseconds. */
 export interface SyllableInfo {

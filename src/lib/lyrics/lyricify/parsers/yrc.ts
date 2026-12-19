@@ -18,7 +18,11 @@ function creditLine(c: CreditsInfo): LineInfo {
 }
 
 function writersOf(c: CreditsInfo): string[] | undefined {
-  if (c.c.length > 0 && c.c[0].tx.startsWith('作词')) return c.c.slice(1).map((x) => x.tx).filter((t) => t !== '/');
+  if (c.c.length > 0 && c.c[0].tx.startsWith('作词'))
+    return c.c
+      .slice(1)
+      .map((x) => x.tx)
+      .filter((t) => t !== '/');
   return undefined;
 }
 

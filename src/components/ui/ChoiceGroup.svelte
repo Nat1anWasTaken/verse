@@ -42,7 +42,16 @@
 <!-- svelte-ignore a11y_interactive_supports_focus (the radios inside take focus, one at a time) -->
 <div class="choices" role="radiogroup" aria-label={label} bind:this={group} {onkeydown}>
   {#each options as o, i (o.label)}
-    <Button role="radio" lang={o.lang} aria-checked={i === chosen} tabindex={i === Math.max(0, chosen) ? 0 : -1} {disabled} onclick={() => choose(i)}>{o.label}</Button>
+    <Button
+      role="radio"
+      lang={o.lang}
+      aria-checked={i === chosen}
+      tabindex={i === Math.max(0, chosen) ? 0 : -1}
+      {disabled}
+      onclick={() => choose(i)}
+    >
+      {o.label}
+    </Button>
   {/each}
 </div>
 

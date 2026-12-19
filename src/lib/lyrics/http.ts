@@ -43,7 +43,8 @@ export function statusError(res: Response, url: string): ProviderError {
   const host = new URL(url).hostname;
   if (res.headers.get('x-verse-proxy-error')) return new ProviderError('transport_error', `proxy refused ${host} (${res.status})`);
   if (res.status === 401 || res.status === 403) return new ProviderError('auth_required', `${host} answered ${res.status}`);
-  if (res.status === 429) return new ProviderError('rate_limited', `${host} is rate limiting (retry after ${res.headers.get('retry-after') ?? '?'} s)`);
+  if (res.status === 429)
+    return new ProviderError('rate_limited', `${host} is rate limiting (retry after ${res.headers.get('retry-after') ?? '?'} s)`);
   if (res.status === 404) return new ProviderError('unavailable', `${host} has no such item`);
   return new ProviderError('transport_error', `${host} answered ${res.status}`);
 }

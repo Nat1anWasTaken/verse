@@ -5,7 +5,12 @@ const SHELL = 'verse-shell-v1';
 const PRECACHE = ['/', '/manifest.webmanifest', '/icons/icon.svg', '/icons/backdrop.png', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches
+      .open(SHELL)
+      .then((c) => c.addAll(PRECACHE))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {

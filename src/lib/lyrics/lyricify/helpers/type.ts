@@ -21,7 +21,21 @@ export type LyricsRawTypes =
   | 'Spotify'
   | 'Musixmatch';
 
-const RAW_TYPES: LyricsRawTypes[] = ['Unknown', 'LyricifySyllable', 'LyricifyLines', 'Lrc', 'Qrc', 'QrcFull', 'Krc', 'Yrc', 'YrcFull', 'Ttml', 'AppleJson', 'Spotify', 'Musixmatch'];
+const RAW_TYPES: LyricsRawTypes[] = [
+  'Unknown',
+  'LyricifySyllable',
+  'LyricifyLines',
+  'Lrc',
+  'Qrc',
+  'QrcFull',
+  'Krc',
+  'Yrc',
+  'YrcFull',
+  'Ttml',
+  'AppleJson',
+  'Spotify',
+  'Musixmatch',
+];
 
 export function getLyricsTypes(lyrics: string): LyricsRawTypes {
   return detect(lyrics);

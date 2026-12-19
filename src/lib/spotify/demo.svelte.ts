@@ -14,7 +14,10 @@ export class DemoPlayer extends Player {
 
   override start() {
     this.loaded = true;
-    this.#load(Number(new URLSearchParams(location.search).get('demo')) || 0, Number(new URLSearchParams(location.search).get('t') ?? 0) * 1000);
+    this.#load(
+      Number(new URLSearchParams(location.search).get('demo')) || 0,
+      Number(new URLSearchParams(location.search).get('t') ?? 0) * 1000,
+    );
     this.#timer = setInterval(() => {
       if (this.anchor.playing && this.position() >= this.durationMs) this.next();
     }, 500);

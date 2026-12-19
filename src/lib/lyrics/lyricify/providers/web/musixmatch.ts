@@ -107,7 +107,8 @@ async function requestTokenAsync(ctx: ApiContext): Promise<any> {
   const statusCode = json?.message?.header?.status_code;
   const hint: string | undefined = json?.message?.header?.hint;
   if (statusCode === 401 && hint?.toLowerCase() === 'captcha') throw new RequestCaptchaException();
-  if (statusCode !== 200) throw new ProviderError('auth_required', `Musixmatch returned API status ${statusCode ?? 'unknown'}${hint ? ` (${hint}).` : '.'}`);
+  if (statusCode !== 200)
+    throw new ProviderError('auth_required', `Musixmatch returned API status ${statusCode ?? 'unknown'}${hint ? ` (${hint}).` : '.'}`);
   return json;
 }
 
@@ -136,7 +137,10 @@ async function sendApiRequestAsync(ctx: ApiContext, request: string): Promise<an
       const token = await ensureUserTokenAsync(ctx);
       const separator = request.includes('?') ? '&' : '?';
       const url =
-        o.apiBaseUrl + request + separator + `usertoken=${encodeURIComponent(token)}&format=json&app_id=${encodeURIComponent(o.appId)}&t=${encodeURIComponent(o.requestIdFactory())}`;
+        o.apiBaseUrl +
+        request +
+        separator +
+        `usertoken=${encodeURIComponent(token)}&format=json&app_id=${encodeURIComponent(o.appId)}&t=${encodeURIComponent(o.requestIdFactory())}`;
       const response = await getResponseAsync(ctx, url);
       if (!response.content.trim()) throw new ProviderError('transport_error', `Musixmatch returned HTTP ${response.status}.`);
       const json = JSON.parse(response.content);
@@ -147,7 +151,10 @@ async function sendApiRequestAsync(ctx: ApiContext, request: string): Promise<an
       if (statusCode === 200) return json;
       if (statusCode === 401 && hint?.toLowerCase() === 'renew') ctx.store.delete(tokenKey(o));
       else if (statusCode === 401 && hint?.toLowerCase() === 'captcha') throw new RequestCaptchaException();
-      lastError = new ProviderError('transport_error', `Musixmatch returned API status ${statusCode ?? 'unknown'}${hint ? ` (${hint}).` : '.'}`);
+      lastError = new ProviderError(
+        'transport_error',
+        `Musixmatch returned API status ${statusCode ?? 'unknown'}${hint ? ` (${hint}).` : '.'}`,
+      );
     } catch (e) {
       if (e instanceof RequestCaptchaException) throw e;
       if (e instanceof DOMException && e.name === 'AbortError') throw e;
@@ -156,13 +163,16 @@ async function sendApiRequestAsync(ctx: ApiContext, request: string): Promise<an
     // `DelayBeforeRequestRetryAsync`
     if (attempt + 1 < REQUEST_RETRY_COUNT) await sleep(Math.min(500 * (1 << attempt), 2000));
   }
-  throw lastError instanceof ProviderError ? lastError : new ProviderError('transport_error', 'Musixmatch request failed after all retries.');
+  throw lastError instanceof ProviderError
+    ? lastError
+    : new ProviderError('transport_error', 'Musixmatch request failed after all retries.');
 }
 
 const getBody = (response: any) => response?.message?.body;
 
 /** `GetMatchedTrack` */
-const getMatchedTrack = (response: any): MxmTrack | undefined => getBody(response)?.macro_calls?.['matcher.track.get']?.message?.body?.track;
+const getMatchedTrack = (response: any): MxmTrack | undefined =>
+  getBody(response)?.macro_calls?.['matcher.track.get']?.message?.body?.track;
 
 function addParameter(parameters: string[], name: string, value?: string | null) {
   if (value && value.trim()) parameters.push(`${name}=${encodeURIComponent(value)}`);
@@ -194,7 +204,13 @@ function hasRelatedResult(results: MxmTrack[], keyword?: string | null, title?: 
 }
 
 /** `SearchTracksAsync(keyword, track, artist, duration)`: duration in seconds. */
-export async function searchTracksAsync(ctx: ApiContext, keyword?: string | null, track?: string | null, artist?: string | null, duration?: number | null): Promise<MxmTrack[]> {
+export async function searchTracksAsync(
+  ctx: ApiContext,
+  keyword?: string | null,
+  track?: string | null,
+  artist?: string | null,
+  duration?: number | null,
+): Promise<MxmTrack[]> {
   const parameters = ['page_size=10', 'page=1', 's_track_rating=desc'];
   addParameter(parameters, 'q', keyword);
   addParameter(parameters, 'q_track', track);
@@ -234,19 +250,26 @@ export async function resolveTrackAsync(ctx: ApiContext, identifier: string): Pr
 
 /** `GetLyricsResponseAsync` */
 const getLyricsResponseAsync = (ctx: ApiContext, trackId: number) =>
-  sendApiRequestAsync(ctx, `macro.subtitles.get?namespace=lyrics_richsynched&optional_calls=track.richsync&subtitle_format=lrc&track_id=${trackId}&f_subtitle_length_max_deviation=40`);
+  sendApiRequestAsync(
+    ctx,
+    `macro.subtitles.get?namespace=lyrics_richsynched&optional_calls=track.richsync&subtitle_format=lrc&track_id=${trackId}&f_subtitle_length_max_deviation=40`,
+  );
 
 /** `GetFullLyricsRaw(trackId, expectedVanityId)`: the macro response as JSON text, or null. */
 export async function getFullLyricsRaw(ctx: ApiContext, trackId: string, expectedVanityId?: string | null): Promise<string | null> {
   if (!/^\d+$/.test(trackId)) return null;
   const id = Number(trackId);
-  const normalizeVanity = (v?: string | null) => decodeURIComponent(v ?? '').trim().replace(/^\/+|\/+$/g, '');
+  const normalizeVanity = (v?: string | null) =>
+    decodeURIComponent(v ?? '')
+      .trim()
+      .replace(/^\/+|\/+$/g, '');
   for (let attempt = 0; attempt < RESULT_RETRY_COUNT; attempt++) {
     const response = await getLyricsResponseAsync(ctx, id);
     const matched = getMatchedTrack(response);
     if (
       matched?.track_id === id &&
-      (!expectedVanityId?.trim() || normalizeVanity(matched.commontrack_vanity_id).toLowerCase() === normalizeVanity(expectedVanityId).toLowerCase())
+      (!expectedVanityId?.trim() ||
+        normalizeVanity(matched.commontrack_vanity_id).toLowerCase() === normalizeVanity(expectedVanityId).toLowerCase())
     )
       return JSON.stringify(response);
     if (attempt + 1 < RESULT_RETRY_COUNT) await sleep(Math.min(200 * (attempt + 1), 800));

@@ -47,8 +47,10 @@ export interface TrackDetailResult {
   seo_track?: { track?: SodaTrack };
 }
 
-const buildUrl = (path: string, query: Record<string, string>) => `https://api.qishui.com/luna/${path}?` + new URLSearchParams(query).toString();
-const buildH5Url = (path: string, query: Record<string, string>) => `https://beta-luna.douyin.com/luna/h5/${path}?` + new URLSearchParams(query).toString();
+const buildUrl = (path: string, query: Record<string, string>) =>
+  `https://api.qishui.com/luna/${path}?` + new URLSearchParams(query).toString();
+const buildH5Url = (path: string, query: Record<string, string>) =>
+  `https://beta-luna.douyin.com/luna/h5/${path}?` + new URLSearchParams(query).toString();
 
 /** `Search(keyword)` */
 export async function search(ctx: ApiContext, keyword: string): Promise<SearchResult | null> {

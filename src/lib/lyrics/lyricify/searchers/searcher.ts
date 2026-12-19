@@ -13,7 +13,16 @@ import { MatchType, type SearcherName, type SearchResult, type TrackMultiArtistM
 import { compareTrack } from './helpers/compare.ts';
 
 /** `Searchers.Searchers`, in the C# declaration order. */
-export const SEARCHERS: readonly SearcherName[] = ['QQMusic', 'Netease', 'Kugou', 'Musixmatch', 'SodaMusic', 'AppleMusic', 'Spotify', 'LRCLIB'];
+export const SEARCHERS: readonly SearcherName[] = [
+  'QQMusic',
+  'Netease',
+  'Kugou',
+  'Musixmatch',
+  'SodaMusic',
+  'AppleMusic',
+  'Spotify',
+  'LRCLIB',
+];
 
 /** One searcher's keyword search: `Searcher.SearchForResults(string searchString)`. */
 export type SearchByString = (searchString: string) => Promise<SearchResult[] | null | undefined>;

@@ -19,7 +19,8 @@ const SECRET_KEY_URLS = [
 ];
 const BUNDLED_SECRET_JSON =
   '{"59":[123,105,79,70,110,59,52,125,60,49,80,70,89,75,80,86,63,53,123,37,117,49,52,93,77,62,47,86,48,104,68,72],"60":[79,109,69,123,90,65,46,74,94,34,58,48,70,71,92,85,122,63,91,64,87,87],"61":[44,55,47,42,70,40,34,114,76,74,50,111,120,97,75,76,94,102,43,69,49,120,118,80,64,78]}';
-const SPOTIFY_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const SPOTIFY_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const PATHFINDER_SEARCH_HASHES = [
   '0dff51c99e552b992377a2a6f40d213dc42b62db86ca0bcf16cf3934aec1aae6',
   '75bbf6bfcfdf85b8fc828417bfad92b7cd66bf7f556d85670f4da8292373ebec',
@@ -80,7 +81,11 @@ async function requestAccessTokenAsync(ctx: ApiContext, spDc: string) {
   }
   const text = await response.text();
   if (response.status === 401 || response.status === 403) throw new ProviderError('auth_required', 'Spotify sp_dc is invalid.');
-  if (!response.ok) throw new ProviderError('transport_error', `Failed to refresh Spotify access token. HTTP ${response.status}: ${text.trim().slice(0, 180)}`);
+  if (!response.ok)
+    throw new ProviderError(
+      'transport_error',
+      `Failed to refresh Spotify access token. HTTP ${response.status}: ${text.trim().slice(0, 180)}`,
+    );
   const payload = JSON.parse(text);
   if (payload?.isAnonymous === true || !payload?.accessToken?.trim()) throw new ProviderError('auth_required', 'Spotify sp_dc is invalid.');
   return payload as { accessToken: string; accessTokenExpirationTimestampMs: number };
@@ -154,14 +159,17 @@ function tryParseSecretPayload(raw: string): [string, string] | null {
 /** `GetAuthorizedJsonAsync`: refreshes the token once on 401/403. */
 async function getAuthorizedJsonAsync(ctx: ApiContext, url: string, extra: Record<string, string> = {}): Promise<string> {
   const send = async () =>
-    ctx.http.request(url, { headers: { 'User-Agent': SPOTIFY_USER_AGENT, Authorization: `Bearer ${await ensureAccessTokenAsync(ctx)}`, ...extra } });
+    ctx.http.request(url, {
+      headers: { 'User-Agent': SPOTIFY_USER_AGENT, Authorization: `Bearer ${await ensureAccessTokenAsync(ctx)}`, ...extra },
+    });
   let response = await send();
   if (response.ok) return response.text();
   if (response.status === 401 || response.status === 403) {
     await refreshAccessTokenAsync(ctx);
     response = await send();
     if (response.ok) return response.text();
-    if (response.status === 401 || response.status === 403) throw new ProviderError('auth_required', 'Spotify access token is invalid or expired.');
+    if (response.status === 401 || response.status === 403)
+      throw new ProviderError('auth_required', 'Spotify access token is invalid or expired.');
   }
   if (response.status === 404) throw new ProviderError('unavailable', 'Spotify has no lyrics for this track');
   if (response.status === 429) throw new ProviderError('rate_limited', 'Spotify is rate limiting');
@@ -182,7 +190,12 @@ export async function searchTrackCandidates(ctx: ApiContext, song: string, artis
   return searchTrackCandidatesViaWebApi(ctx, song, artist, limit);
 }
 
-async function searchTrackCandidatesViaPathfinder(ctx: ApiContext, song: string, artist: string, limit: number): Promise<SpotifyTrackCandidate[]> {
+async function searchTrackCandidatesViaPathfinder(
+  ctx: ApiContext,
+  song: string,
+  artist: string,
+  limit: number,
+): Promise<SpotifyTrackCandidate[]> {
   const searchTerm = [song, artist].filter((t) => t?.trim()).join(' ');
   if (!searchTerm.trim()) return [];
   for (const hash of PATHFINDER_SEARCH_HASHES) {
@@ -190,7 +203,13 @@ async function searchTrackCandidatesViaPathfinder(ctx: ApiContext, song: string,
     const extensions = JSON.stringify({ persistedQuery: { version: 1, sha256Hash: hash } });
     const url = `${PATHFINDER_SEARCH_URL}?operationName=searchDesktop&variables=${encodeURIComponent(variables)}&extensions=${encodeURIComponent(extensions)}`;
     const send = async () =>
-      ctx.http.request(url, { headers: { 'User-Agent': SPOTIFY_USER_AGENT, Accept: 'application/json', Authorization: `Bearer ${await ensureAccessTokenAsync(ctx)}` } });
+      ctx.http.request(url, {
+        headers: {
+          'User-Agent': SPOTIFY_USER_AGENT,
+          Accept: 'application/json',
+          Authorization: `Bearer ${await ensureAccessTokenAsync(ctx)}`,
+        },
+      });
     let response = await send();
     if (response.status === 401 || response.status === 403) {
       await refreshAccessTokenAsync(ctx);
@@ -204,7 +223,12 @@ async function searchTrackCandidatesViaPathfinder(ctx: ApiContext, song: string,
   return [];
 }
 
-async function searchTrackCandidatesViaWebApi(ctx: ApiContext, song: string, artist: string, limit: number): Promise<SpotifyTrackCandidate[]> {
+async function searchTrackCandidatesViaWebApi(
+  ctx: ApiContext,
+  song: string,
+  artist: string,
+  limit: number,
+): Promise<SpotifyTrackCandidate[]> {
   const keyword = [song, artist].filter((t) => t?.trim()).join(' ');
   const url = `${SEARCH_URL}?q=${encodeURIComponent(keyword)}&type=track&limit=${limit}&market=from_token`;
   const result = JSON.parse(await getAuthorizedJsonAsync(ctx, url));
@@ -242,7 +266,9 @@ function parsePathfinderTrackCandidate(raw: any): SpotifyTrackCandidate | null {
   const title = dataNode?.name ?? dataNode?.track?.name ?? '';
   const albumName = dataNode?.albumOfTrack?.name ?? dataNode?.album?.name ?? '';
   const artistItems: any[] = dataNode?.artists?.items ?? dataNode?.track?.artists?.items ?? [];
-  const artistNames = artistItems.map((item) => item?.profile?.name ?? item?.data?.name ?? item?.data?.profile?.name ?? item?.name).filter((n) => n?.trim());
+  const artistNames = artistItems
+    .map((item) => item?.profile?.name ?? item?.data?.name ?? item?.data?.profile?.name ?? item?.name)
+    .filter((n) => n?.trim());
   if (!id?.trim() || !title?.trim()) return null;
   return { id, title, artistName: artistNames.join(', '), albumName };
 }

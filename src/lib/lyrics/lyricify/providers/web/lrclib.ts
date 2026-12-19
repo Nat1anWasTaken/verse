@@ -30,7 +30,13 @@ async function get<T>(ctx: ApiContext, url: string): Promise<T | null> {
 }
 
 /** `Search(trackName, artistName, albumName, duration)` */
-export function search(ctx: ApiContext, trackName: string, artistName?: string | null, albumName?: string | null, duration?: number | null) {
+export function search(
+  ctx: ApiContext,
+  trackName: string,
+  artistName?: string | null,
+  albumName?: string | null,
+  duration?: number | null,
+) {
   let url = `${BASE_URL}/search?track_name=${encodeURIComponent(trackName)}`;
   if (artistName) url += `&artist_name=${encodeURIComponent(artistName)}`;
   if (albumName) url += `&album_name=${encodeURIComponent(albumName)}`;

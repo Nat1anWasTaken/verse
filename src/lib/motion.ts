@@ -88,12 +88,17 @@ export function panelIn(_: Element, { delay = 0 }: { delay?: number } = {}): Tra
     duration: s.ms,
     delay,
     easing: s.ease,
-    css: (t) => `opacity: ${Math.min(1, t * 1.4)}; transform: translateY(${(1 - t) * 28}px) scale(${0.98 + 0.02 * t}); filter: blur(${(1 - t) * 8}px)`,
+    css: (t) =>
+      `opacity: ${Math.min(1, t * 1.4)}; transform: translateY(${(1 - t) * 28}px) scale(${0.98 + 0.02 * t}); filter: blur(${(1 - t) * 8}px)`,
   };
 }
 
 /** …and leaves by sinking back out of focus. */
 export function panelOut(_: Element): TransitionConfig {
   if (reducedMotion()) return { duration: 120, css: (t) => `opacity: ${t}` };
-  return { duration: 220, easing: easeIn, css: (t) => `opacity: ${t}; transform: scale(${0.96 + 0.04 * t}); filter: blur(${(1 - t) * 8}px)` };
+  return {
+    duration: 220,
+    easing: easeIn,
+    css: (t) => `opacity: ${t}; transform: scale(${0.96 + 0.04 * t}); filter: blur(${(1 - t) * 8}px)`,
+  };
 }

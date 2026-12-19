@@ -46,7 +46,10 @@ export function toMetadata(track: Track): TrackMultiArtistMetadata {
   return {
     title: track.title.replace(RELEASE_SUFFIX, '').trim(),
     artists: track.artists,
-    album: track.album?.replace(RELEASE_SUFFIX, '').replace(/\s*[([](?:\d{4}\s+)?(?:deluxe|remaster(?:ed)?|expanded|anniversary)[^)\]]*[)\]]$/i, '').trim(),
+    album: track.album
+      ?.replace(RELEASE_SUFFIX, '')
+      .replace(/\s*[([](?:\d{4}\s+)?(?:deluxe|remaster(?:ed)?|expanded|anniversary)[^)\]]*[)\]]$/i, '')
+      .trim(),
     albumArtists: [],
     durationMs: track.durationMs,
     isrc: track.isrc,
@@ -139,12 +142,19 @@ const qqMusic: ProviderInfo = {
     const attempts: (() => LyricsData | null)[] = [];
     // The translation is an LRC timed like the lyrics' lines.
     if (nonEmpty(qrc?.lyrics))
-      attempts.push(() => withTranslations(qrc!.lyrics.includes('(') ? qrcParser.parse(qrc!.lyrics) : lrcParser.parse(qrc!.lyrics), qrc!.trans));
+      attempts.push(() =>
+        withTranslations(qrc!.lyrics.includes('(') ? qrcParser.parse(qrc!.lyrics) : lrcParser.parse(qrc!.lyrics), qrc!.trans),
+      );
     const first = firstUsable('qqmusic', c.id, track, attempts);
     if (first.status === 'word' || first.status === 'line' || !mid) return first;
     // Line fallback: fcg_query_lyric_new (base64 LRC).
     const lrc = await qqMusicApi.getLyric(ctx, mid);
-    return firstUsable('qqmusic', c.id, track, nonEmpty(lrc?.lyric) ? [() => withTranslations(lrcParser.parse(lrc!.lyric!), lrc!.trans)] : []);
+    return firstUsable(
+      'qqmusic',
+      c.id,
+      track,
+      nonEmpty(lrc?.lyric) ? [() => withTranslations(lrcParser.parse(lrc!.lyric!), lrc!.trans)] : [],
+    );
   },
 };
 
@@ -258,7 +268,7 @@ const lrclib: ProviderInfo = {
 const sodaMusic: ProviderInfo = {
   id: 'sodamusic',
   name: 'Soda Music',
-  description: '汽水音樂. Only answers from mainland China; not in the mobile app\'s source list.',
+  description: "汽水音樂. Only answers from mainland China; not in the mobile app's source list.",
   timing: 'word',
   defaultDisabled: true,
   search: searchWith(SEARCHER_BY_NAME.SodaMusic),

@@ -99,7 +99,13 @@ function translationOf(l: LineInfo): string | undefined {
   return text || undefined;
 }
 
-const textOf = (l: LineInfo) => (l.syllables?.length ? leaves(l.syllables).map((s) => s.text).join('') : (l.text ?? '')).trim();
+const textOf = (l: LineInfo) =>
+  (l.syllables?.length
+    ? leaves(l.syllables)
+        .map((s) => s.text)
+        .join('')
+    : (l.text ?? '')
+  ).trim();
 
 /** Lyricify LyricsData → synced-lyrics Lyrics (or plain text when nothing is timed). Null when there's nothing to show. */
 export function toSyncedLyrics(data: LyricsData): Converted | null {
@@ -124,7 +130,8 @@ export function toSyncedLyrics(data: LyricsData): Converted | null {
     const next = usable[i + 1]?.start;
     const syllables = line.syllables?.length ? toSyllables(line.syllables) : [];
     let end = lineEnd(line);
-    if (end === undefined || end <= start) end = next !== undefined ? Math.min(Math.max(next, start), start + MAX_LINE_MS) : start + LAST_LINE_MS;
+    if (end === undefined || end <= start)
+      end = next !== undefined ? Math.min(Math.max(next, start), start + MAX_LINE_MS) : start + LAST_LINE_MS;
     const l: LyricLine = { start: seconds(start), end: seconds(end), syllables };
     if (!syllables.length) {
       const text = line.text?.trim();

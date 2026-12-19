@@ -99,21 +99,33 @@ test('scores', () => {
 test('compareTrack', () => {
   const yellow = track({ title: 'Yellow', artists: ['Coldplay'], album: 'Parachutes', albumArtists: ['Coldplay'], durationMs: 266773 });
   assert.equal(
-    compareTrack(yellow, result({ title: 'Yellow', artists: ['Coldplay'], album: 'Parachutes', albumArtists: ['Coldplay'], durationMs: 266773 })),
+    compareTrack(
+      yellow,
+      result({ title: 'Yellow', artists: ['Coldplay'], album: 'Parachutes', albumArtists: ['Coldplay'], durationMs: 266773 }),
+    ),
     MatchType.Perfect,
   );
   // Missing optional fields are re-weighted, not penalised
   assert.equal(compareTrack(yellow, result({ title: 'Yellow', artists: ['Coldplay'], durationMs: 266800 })), MatchType.Perfect);
   // Title + artist only, no duration: (7+7) * 25.2/14 = 25.2
-  assert.equal(compareTrack(track({ title: 'Yellow', artists: ['Coldplay'] }), result({ title: 'Yellow', artists: ['Coldplay'] })), MatchType.Perfect);
+  assert.equal(
+    compareTrack(track({ title: 'Yellow', artists: ['Coldplay'] }), result({ title: 'Yellow', artists: ['Coldplay'] })),
+    MatchType.Perfect,
+  );
   // Live version, two seconds off: (4 + 7 + 2) * 25.2/21 = 15.6
   assert.equal(
-    compareTrack(track({ title: 'Yellow - Live', artists: ['Coldplay'], durationMs: 266000 }), result({ title: 'Yellow (Live)', artists: ['Coldplay'], durationMs: 268000 })),
+    compareTrack(
+      track({ title: 'Yellow - Live', artists: ['Coldplay'], durationMs: 266000 }),
+      result({ title: 'Yellow (Live)', artists: ['Coldplay'], durationMs: 268000 }),
+    ),
     MatchType.PrettyHigh,
   );
   // Traditional title on Spotify, Simplified on QQ
   assert.equal(
-    compareTrack(track({ title: '晴天', artists: ['周杰倫'], durationMs: 269000 }), result({ title: '晴天', artists: ['周杰伦'], durationMs: 269000 })),
+    compareTrack(
+      track({ title: '晴天', artists: ['周杰倫'], durationMs: 269000 }),
+      result({ title: '晴天', artists: ['周杰伦'], durationMs: 269000 }),
+    ),
     MatchType.Perfect,
   );
   // Same name, different song length and artist
@@ -125,11 +137,22 @@ test('compareTrack', () => {
 });
 
 test('searchForResults: query building, retries and sorting', async () => {
-  const t = track({ title: 'Hymn for the Weekend (feat. Beyoncé)', artists: ['Coldplay', 'Beyoncé'], album: 'A Head Full of Dreams', durationMs: 258000 });
+  const t = track({
+    title: 'Hymn for the Weekend (feat. Beyoncé)',
+    artists: ['Coldplay', 'Beyoncé'],
+    album: 'A Head Full of Dreams',
+    durationMs: 258000,
+  });
   const queries: string[] = [];
   const hits = [
     result({ id: 'b', title: 'Hymn for the Weekend', artists: ['Coldplay'], durationMs: 258100 }),
-    result({ id: 'a', title: 'Hymn for the Weekend (feat. Beyoncé)', artists: ['Coldplay', 'Beyoncé'], album: 'A Head Full of Dreams', durationMs: 258000 }),
+    result({
+      id: 'a',
+      title: 'Hymn for the Weekend (feat. Beyoncé)',
+      artists: ['Coldplay', 'Beyoncé'],
+      album: 'A Head Full of Dreams',
+      durationMs: 258000,
+    }),
     result({ id: 'c', title: 'Something Else', artists: ['Muse'], durationMs: 100000 }),
   ];
   // The first query (title + artists + album) finds nothing; the second (title without feat. + artists) does.
@@ -138,9 +161,15 @@ test('searchForResults: query building, retries and sorting', async () => {
     return queries.length === 1 ? [] : hits.map((h) => ({ ...h }));
   };
   const results = await searchForResults(t, search);
-  assert.deepEqual(queries, ['Hymn for the Weekend (feat. Beyoncé) Coldplay Beyoncé A Head Full of Dreams', 'Hymn for the Weekend Coldplay Beyoncé']);
+  assert.deepEqual(queries, [
+    'Hymn for the Weekend (feat. Beyoncé) Coldplay Beyoncé A Head Full of Dreams',
+    'Hymn for the Weekend Coldplay Beyoncé',
+  ]);
   // a and b both score Perfect (b: (6 + 6 + 6) * 25.2/21 = 21.6); the stable sort keeps their order
-  assert.deepEqual(results.map((r) => r.id), ['b', 'a', 'c']);
+  assert.deepEqual(
+    results.map((r) => r.id),
+    ['b', 'a', 'c'],
+  );
   assert.equal(results[0].matchType, MatchType.Perfect);
   assert.equal(results[1].matchType, MatchType.Perfect);
   assert.equal(results[2].matchType, MatchType.NoMatch);
@@ -155,7 +184,11 @@ test('searchForResults: as in the C#, the title-only query is never sent', async
 
 test('searchForResults: fullSearch keeps searching after hits', async () => {
   const queries: string[] = [];
-  await searchForResults(track({ title: 'Yellow', artists: ['Coldplay'], album: 'Parachutes' }), async (q) => (queries.push(q), [result({ title: 'Yellow' })]), true);
+  await searchForResults(
+    track({ title: 'Yellow', artists: ['Coldplay'], album: 'Parachutes' }),
+    async (q) => (queries.push(q), [result({ title: 'Yellow' })]),
+    true,
+  );
   assert.deepEqual(queries, ['Yellow Coldplay Parachutes', 'Yellow Coldplay']);
 });
 

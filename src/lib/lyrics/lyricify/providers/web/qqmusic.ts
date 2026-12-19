@@ -220,4 +220,3 @@ export async function getLyricsAsync(ctx: ApiContext, id: string): Promise<{ lyr
   });
   return parseLyricDownloadResponse(resp);
 }
-

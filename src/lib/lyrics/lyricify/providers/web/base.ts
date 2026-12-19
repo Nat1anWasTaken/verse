@@ -7,7 +7,8 @@ import { form } from '../../../http.ts';
 import type { Context } from '../../../types.ts';
 
 export const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/63.0.3239.132 Safari/537.36';
-export const COOKIE = 'os=pc;osver=Microsoft-Windows-10-Professional-build-16299.125-64bit;appver=2.0.3.131777;channel=netease;__remember_me=true';
+export const COOKIE =
+  'os=pc;osver=Microsoft-Windows-10-Professional-build-16299.125-64bit;appver=2.0.3.131777;channel=netease;__remember_me=true';
 
 /** What every Api needs from the app: HTTP, persistent storage and the user's settings. */
 export type ApiContext = Pick<Context, 'http' | 'store' | 'config'>;

@@ -32,7 +32,8 @@ const isBracketedLyrics = (l: StatefulLine) =>
   (l.line.text.startsWith('(') || l.line.text.startsWith('（')) && (l.line.text.endsWith(')') || l.line.text.endsWith('）'));
 
 /** `GetSyllableLineInfo`: a plain syllable line with the same syllables, alignment and sub line. */
-const plainLine = (l: StatefulLine): LineInfo => syllableLine(l.line.syllables ?? [], { lyricsAlignment: l.line.lyricsAlignment, subLine: l.line.subLine });
+const plainLine = (l: StatefulLine): LineInfo =>
+  syllableLine(l.line.syllables ?? [], { lyricsAlignment: l.line.lyricsAlignment, subLine: l.line.subLine });
 
 export function parseLyrics(lines: string[], offset?: number | null): LineInfo[] {
   const list: StatefulLine[] = [];
@@ -57,7 +58,8 @@ export function setBackgroundVocalsInfo(list: StatefulLine[]): LineInfo[] {
     }
   }
   // 判断没有预设属性的行
-  const isNotBackgroundVocals = (l: StatefulLine) => (l.isBackgroundVocals === null && !isBracketedLyrics(l)) || l.isBackgroundVocals === false;
+  const isNotBackgroundVocals = (l: StatefulLine) =>
+    (l.isBackgroundVocals === null && !isBracketedLyrics(l)) || l.isBackgroundVocals === false;
   for (let i = 1; i < list.length; i++) {
     if (list[i].isBackgroundVocals === null && isBracketedLyrics(list[i])) {
       // 是符合背景人声条件的歌词行

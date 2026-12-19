@@ -61,7 +61,12 @@ export class LyricsController {
     this.phase = 'loading';
     this.result = null;
     this.progress = [];
-    await this.#run(track, key, PROVIDERS.filter((p) => p.id === providerId), true);
+    await this.#run(
+      track,
+      key,
+      PROVIDERS.filter((p) => p.id === providerId),
+      true,
+    );
   }
 
   async #run(track: Track, key: string, providers: typeof PROVIDERS, pinned: boolean) {

@@ -139,7 +139,14 @@
             >
               <Icon name="grip" size={18} />
             </button>
-            <LineButton label={p.name} lit={on} lifted={dragId === p.id} role="switch" aria-checked={on} onclick={() => settings.toggle(p.id)}>
+            <LineButton
+              label={p.name}
+              lit={on}
+              lifted={dragId === p.id}
+              role="switch"
+              aria-checked={on}
+              onclick={() => settings.toggle(p.id)}
+            >
               {#snippet detail()}
                 {#if !on}<span class="tag">Off</span>{:else if setup}<span class="tag warn">Needs setup</span>{/if}
               {/snippet}
@@ -193,7 +200,9 @@
     <section class="group" in:rise={{ delay: 340 }}>
       <h2 class="panel-title">Translations</h2>
       <ChoiceGroup label="Translations" options={TRANSLATIONS} bind:value={settings.data.translation} onchange={save} />
-      <p class="panel-note">Shown under each line when the source has them: QQ Music, NetEase Cloud Music and KuGou Music translate into Simplified Chinese.</p>
+      <p class="panel-note">
+        Shown under each line when the source has them: QQ Music, NetEase Cloud Music and KuGou Music translate into Simplified Chinese.
+      </p>
       <ChoiceGroup
         label="Chinese translations"
         options={CHINESE}
@@ -203,9 +212,11 @@
       />
       <p class="panel-note">
         {#if settings.data.chinese === 'hant'}
-          Chinese translations are converted to Traditional Chinese with Taiwan’s usual words (视频 → 影片). The dictionary (about 400 kB) loads the first time it’s needed.
+          Chinese translations are converted to Traditional Chinese with Taiwan’s usual words (视频 → 影片). The dictionary (about 400 kB)
+          loads the first time it’s needed.
         {:else if settings.data.chinese === 'hans'}
-          Translations sent in Traditional Chinese are converted to Simplified Chinese with Mainland China’s usual words (軟體 → 软件). The dictionary (about 40 kB) loads the first time it’s needed.
+          Translations sent in Traditional Chinese are converted to Simplified Chinese with Mainland China’s usual words (軟體 → 软件). The
+          dictionary (about 40 kB) loads the first time it’s needed.
         {:else}
           Chinese translations are shown as the source sends them, usually in Simplified Chinese.
         {/if}
@@ -220,7 +231,9 @@
         </Button>
         <Button onclick={() => settings.reset()}>Reset Sources</Button>
       </div>
-      <p class="panel-note">Tokens and cookies are stored only in this browser and sent only to their own service, through your lyrics proxy.</p>
+      <p class="panel-note">
+        Tokens and cookies are stored only in this browser and sent only to their own service, through your lyrics proxy.
+      </p>
     </section>
 
     <section class="group" in:rise={{ delay: 420 }}>
