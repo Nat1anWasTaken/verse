@@ -14,8 +14,6 @@ import { normalizeLyrics, type LyricLine, type Lyrics, type LyricsInput } from '
 /** The script translations are converted to. */
 export type Script = 'hant' | 'hans';
 type Convert = (text: string) => string;
-/** `translation` is in synced-lyrics' types from 2.2 on; typed here so this builds against either. */
-type Line = LyricLine & { translation?: string };
 
 const convert: Partial<Record<Script, Convert>> = {};
 const loading: Partial<Record<Script, Promise<Convert>>> = {};
@@ -45,7 +43,7 @@ export function loadConverter(script: Script): Promise<Convert> {
 export function hasTranslation(lyrics: LyricsInput | null | undefined): boolean {
   if (lyrics == null) return false;
   if (typeof lyrics === 'string') return /<translation\b[\s\S]*?<text\b/.test(lyrics);
-  const lines = (Array.isArray(lyrics) ? lyrics : lyrics.lines) as { translation?: string }[];
+  const lines = Array.isArray(lyrics) ? lyrics : lyrics.lines;
   return lines.some((l) => !!l.translation?.trim());
 }
 
@@ -53,7 +51,7 @@ export function hasTranslation(lyrics: LyricsInput | null | undefined): boolean 
 export function hasChineseTranslation(lyrics: LyricsInput | null | undefined): boolean {
   if (lyrics == null) return false;
   if (typeof lyrics === 'string') return /<translation\b/.test(lyrics) && HAN.test(lyrics);
-  const lines = (Array.isArray(lyrics) ? lyrics : lyrics.lines) as { translation?: string }[];
+  const lines = Array.isArray(lyrics) ? lyrics : lyrics.lines;
   return lines.some((l) => !!l.translation && HAN.test(l.translation));
 }
 
@@ -62,15 +60,15 @@ const doneText: Record<Script, Map<string, Lyrics>> = { hant: new Map(), hans: n
 
 /**
  * The lyrics with every translation converted to `script` by `to` (the converter to that script).
- * Text (TTML) is parsed first, since its translations live inside it (synced-lyrics reads them
- * from 2.2 on). Results are kept per input and script, so a song shown again isn't converted again.
+ * Text (TTML) is parsed first, since its translations live inside it. Results are kept per input
+ * and script, so a song shown again isn't converted again.
  */
 export function withConvertedTranslations(lyrics: LyricsInput, script: Script, to: Convert): Lyrics {
   const hit = typeof lyrics === 'string' ? doneText[script].get(lyrics) : done[script].get(lyrics);
   if (hit) return hit;
   // Only text has to be parsed; the JSON model is converted line by line as it is.
-  const source = (typeof lyrics === 'string' ? normalizeLyrics(lyrics).lines : Array.isArray(lyrics) ? lyrics : lyrics.lines) as Line[];
-  const lines = source.map((l): Line => (l.translation && HAN.test(l.translation) ? { ...l, translation: to(l.translation) } : l));
+  const source = (typeof lyrics === 'string' ? normalizeLyrics(lyrics).lines : Array.isArray(lyrics) ? lyrics : lyrics.lines) as LyricLine[];
+  const lines = source.map((l): LyricLine => (l.translation && HAN.test(l.translation) ? { ...l, translation: to(l.translation) } : l));
   const out = { lines } as Lyrics;
   if (typeof lyrics === 'string') {
     if (doneText[script].size > 8) doneText[script].clear();
