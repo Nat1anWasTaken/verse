@@ -17,6 +17,22 @@
     | 'check'
     | 'grip'
     | 'refresh';
+
+  // quote.bubble: a rounded-rectangle bubble, its tail dropping from the lower
+  // left, around two closing quotes (”).
+  const BUBBLE = 'M5 2.6H19A3 3 0 0 1 22 5.6V14.93A3 3 0 0 1 19 17.93H11.3L7.9 20.95C7.35 21.45 6.65 21.15 6.65 20.4V17.93H5A3 3 0 0 1 2 14.93V5.6A3 3 0 0 1 5 2.6Z';
+  const QUOTES =
+    'M9.35 7.85A1.6 1.6 0 0 1 10.95 9.45C10.95 11.77 9.75 12.81 8.47 13C7.94 13.07 7.78 12.43 8.2 12.22C8.95 11.88 9.51 11.45 9.83 10.98A1.6 1.6 0 1 1 9.35 7.85ZM14.65 7.85A1.6 1.6 0 0 1 16.25 9.45C16.25 11.77 15.05 12.81 13.77 13C13.24 13.07 13.08 12.43 13.5 12.22C14.25 11.88 14.81 11.45 15.13 10.98A1.6 1.6 0 1 1 14.65 7.85Z';
+
+  /**
+   * Solid icons a pressed <IconButton> punches out of its own background with a
+   * CSS mask, so what is behind the button shows through the shape (as in
+   * Apple Music), not a dark fill. Each is one path, filled even-odd, on the
+   * same 24×24 grid as the <svg> below.
+   */
+  export const CUTOUTS: Partial<Record<IconName, string>> = {
+    'quote-fill': BUBBLE + QUOTES,
+  };
 </script>
 
 <script lang="ts">
@@ -37,13 +53,11 @@
   aria-hidden="true"
 >
   {#if name === 'quote'}
-    <!-- quote.bubble: a rounded-rectangle bubble, its tail dropping from the
-         lower left, around two closing quotes (”). -->
-    <path d="M5 2.6H19A3 3 0 0 1 22 5.6V14.93A3 3 0 0 1 19 17.93H11.3L7.9 20.95C7.35 21.45 6.65 21.15 6.65 20.4V17.93H5A3 3 0 0 1 2 14.93V5.6A3 3 0 0 1 5 2.6Z" />
-    <path fill="currentColor" stroke="none" d="M9.35 7.85A1.6 1.6 0 0 1 10.95 9.45C10.95 11.77 9.75 12.81 8.47 13C7.94 13.07 7.78 12.43 8.2 12.22C8.95 11.88 9.51 11.45 9.83 10.98A1.6 1.6 0 1 1 9.35 7.85ZM14.65 7.85A1.6 1.6 0 0 1 16.25 9.45C16.25 11.77 15.05 12.81 13.77 13C13.24 13.07 13.08 12.43 13.5 12.22C14.25 11.88 14.81 11.45 15.13 10.98A1.6 1.6 0 1 1 14.65 7.85Z" />
+    <path d={BUBBLE} />
+    <path fill="currentColor" stroke="none" d={QUOTES} />
   {:else if name === 'quote-fill'}
     <!-- quote.bubble.fill: the same bubble, solid, with the quotes cut out. -->
-    <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5 2.6H19A3 3 0 0 1 22 5.6V14.93A3 3 0 0 1 19 17.93H11.3L7.9 20.95C7.35 21.45 6.65 21.15 6.65 20.4V17.93H5A3 3 0 0 1 2 14.93V5.6A3 3 0 0 1 5 2.6ZM9.35 7.85A1.6 1.6 0 0 1 10.95 9.45C10.95 11.77 9.75 12.81 8.47 13C7.94 13.07 7.78 12.43 8.2 12.22C8.95 11.88 9.51 11.45 9.83 10.98A1.6 1.6 0 1 1 9.35 7.85ZM14.65 7.85A1.6 1.6 0 0 1 16.25 9.45C16.25 11.77 15.05 12.81 13.77 13C13.24 13.07 13.08 12.43 13.5 12.22C14.25 11.88 14.81 11.45 15.13 10.98A1.6 1.6 0 1 1 14.65 7.85Z" />
+    <path fill="currentColor" stroke="none" fill-rule="evenodd" d={CUTOUTS['quote-fill']} />
   {:else if name === 'more'}
     <circle cx="5.5" cy="12" r="1.9" fill="currentColor" stroke="none" />
     <circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none" />
