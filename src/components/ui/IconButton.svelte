@@ -1,0 +1,57 @@
+<script lang="ts">
+  import type { HTMLButtonAttributes } from 'svelte/elements';
+  import Icon, { type IconName } from '../Icon.svelte';
+
+  // The round, translucent button beside the song title (lyrics source,
+  // settings) and on each lyric source in Settings. Lit while `pressed`.
+  // Its size follows --icon-button-size (30px), so a parent can set it on any
+  // ancestor. (The transport buttons are <am-icon-button>, from synced-lyrics.)
+  type Props = Omit<HTMLButtonAttributes, 'class' | 'children'> & {
+    icon: IconName;
+    /** The accessible name: an icon alone has none. */
+    label: string;
+    size?: number;
+    weight?: number;
+    /** aria-pressed: a toggle that is on. Leave out for a plain button. */
+    pressed?: boolean;
+    /** aria-expanded: for a button that shows and hides something. */
+    expanded?: boolean;
+  };
+  let { icon, label, size = 17, weight, pressed, expanded, type = 'button', ...rest }: Props = $props();
+</script>
+
+<button class="icon-button press" {type} aria-label={label} aria-pressed={pressed} aria-expanded={expanded} {...rest}>
+  <Icon name={icon} {size} {weight} />
+</button>
+
+<style>
+  .icon-button {
+    flex: none;
+    width: var(--icon-button-size, 30px);
+    height: var(--icon-button-size, 30px);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--glass);
+    color: #fff;
+    cursor: pointer;
+    mix-blend-mode: plus-lighter;
+  }
+  .icon-button:hover {
+    background: var(--glass-strong);
+  }
+  .icon-button:active:not(:disabled) {
+    background: rgb(255 255 255 / 0.32);
+    transform: scale(0.86);
+  }
+  .icon-button[aria-expanded='true'] {
+    background: rgb(255 255 255 / 0.3);
+  }
+  .icon-button[aria-pressed='true'] {
+    background: rgb(255 255 255 / 0.92);
+    color: rgb(0 0 0 / 0.82);
+    mix-blend-mode: normal;
+  }
+</style>

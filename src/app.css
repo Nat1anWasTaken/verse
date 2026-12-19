@@ -118,101 +118,10 @@ am-progress:focus-visible {
   transition-timing-function: ease-out;
 }
 
-/* The round, translucent buttons beside the song title. */
-.glass-button {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--glass);
-  color: #fff;
-  cursor: pointer;
-  mix-blend-mode: plus-lighter;
-}
-.glass-button:hover {
-  background: var(--glass-strong);
-}
-.glass-button:active:not(:disabled) {
-  background: rgb(255 255 255 / 0.32);
-  transform: scale(0.86);
-}
-.glass-button[aria-expanded='true'] {
-  background: rgb(255 255 255 / 0.3);
-}
-
-/* "Lit": a toggle that is on, as Apple Music's lyrics and queue buttons. */
-.glass-button[aria-pressed='true'],
-.capsule[aria-pressed='true'],
-.capsule[aria-checked='true'] {
-  background: rgb(255 255 255 / 0.92);
-  color: rgb(0 0 0 / 0.82);
-  mix-blend-mode: normal;
-}
-
-/* A translucent capsule button over the album art. */
-.capsule {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--glass);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  mix-blend-mode: plus-lighter;
-}
-.capsule:hover {
-  background: var(--glass-strong);
-}
-.capsule:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.capsule.danger {
-  color: #ffb1a8;
-}
-
-/* A text field over the album art. */
-.glass-field {
-  width: 100%;
-  padding: 11px 14px;
-  border: 0;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.1);
-  color: #fff;
-  font-size: 16px;
-  mix-blend-mode: plus-lighter;
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-.glass-field.mono {
-  font-family: var(--font-mono);
-  font-size: 15px;
-}
-.glass-field::placeholder {
-  color: rgb(255 255 255 / 0.38);
-  font-family: var(--font);
-}
-.glass-field:focus {
-  background: rgb(255 255 255 / 0.16);
-}
-.glass-field:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.4);
-}
-
 /* ── Panels that take the lyrics' place (sources, settings) ────────────────
-   Written like the lyrics: big bold lines in white, lit when they're "on",
-   dimmed when not, all added onto the moving background with plus-lighter. */
+   Written like the lyrics, all added onto the moving background with
+   plus-lighter. Their controls are in components/ui: LineButton (a lyric-like
+   line), Button, IconButton, ChoiceGroup and TextField. */
 .panel {
   position: absolute;
   inset: 0;
@@ -249,33 +158,12 @@ am-progress:focus-visible {
   color: rgb(255 255 255 / 0.45);
   mix-blend-mode: plus-lighter;
 }
-.lyric-line {
-  --line-size: 26px;
-  display: block;
-  font-family: var(--font-display);
-  font-size: var(--line-size);
-  font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.012em;
-  color: rgb(255 255 255 / 0.3);
-  mix-blend-mode: plus-lighter;
-  transition:
-    color 0.45s ease,
-    transform var(--spring-bouncy-ms) var(--spring-bouncy),
-    filter 0.45s ease;
-}
-.lyric-line.lit {
-  color: rgb(255 255 255 / 0.96);
-}
 @media (min-width: 820px) and (orientation: landscape) {
   .panel-scroll {
     padding: 4vh 0.4em 40vh;
   }
   .panel-scroll > * {
     max-width: 600px;
-  }
-  .lyric-line {
-    --line-size: clamp(28px, 2.3vw, 40px);
   }
   .panel-title {
     font-size: 17px;

@@ -2,7 +2,9 @@
   import { getClientId, login, redirectUri, setClientId } from '../lib/spotify/auth.ts';
   import { rise } from '../lib/motion.ts';
   import Icon from './Icon.svelte';
+  import Button from './ui/Button.svelte';
   import Spinner from './ui/Spinner.svelte';
+  import TextField from './ui/TextField.svelte';
 
   let { error = null }: { error?: string | null } = $props();
   const fromEnv = !!import.meta.env.VITE_SPOTIFY_CLIENT_ID;
@@ -49,10 +51,7 @@
 
     {#if !fromEnv}
       <div class="setup" in:rise={{ delay: 160 }}>
-        <label class="field">
-          <span>Spotify Client ID</span>
-          <input bind:value={clientId} placeholder="32 hex characters" autocomplete="off" spellcheck="false" />
-        </label>
+        <TextField variant="inset" label="Spotify Client ID" mono bind:value={clientId} placeholder="32 hex characters" />
         <p class="hint">
           Create an app at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">developer.spotify.com</a>, tick
           <em>Web API</em>, and add this redirect URI:
@@ -66,9 +65,11 @@
 
     <div class="cta" in:rise={{ delay: 210 }}>
       {#key shakes}
-        <button class="primary press" class:shake={shakes > 0} onclick={start} disabled={busy}>
-          {#if busy}<Spinner size={17} /> Opening Spotify…{:else}Log In with Spotify{/if}
-        </button>
+        <div class:shake={shakes > 0}>
+          <Button variant="primary" onclick={start} disabled={busy}>
+            {#if busy}<Spinner size={17} /> Opening Spotify…{:else}Log In with Spotify{/if}
+          </Button>
+        </div>
       {/key}
       {#if message || error}<p class="error" role="alert" in:rise={{ y: -4 }}>{message ?? error}</p>{/if}
       <a class="demo press" href="/?demo">Try the Demo</a>
@@ -119,39 +120,6 @@
     display: grid;
     gap: 10px;
     text-align: left;
-  }
-  .field {
-    display: grid;
-    gap: 7px;
-  }
-  .field span {
-    margin-left: 4px;
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: rgb(255 255 255 / 0.55);
-  }
-  input {
-    width: 100%;
-    padding: 13px 14px;
-    border: 0;
-    border-radius: 12px;
-    background: rgb(0 0 0 / 0.28);
-    color: var(--fg);
-    font-family: var(--font-mono);
-    font-size: 16px;
-    outline: none;
-    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.12);
-    transition: box-shadow 0.2s ease;
-  }
-  input:focus {
-    box-shadow:
-      inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
-      0 0 0 3px rgb(255 255 255 / 0.25);
-  }
-  input::placeholder {
-    color: rgb(255 255 255 / 0.3);
   }
   .hint {
     margin: 0 4px;
@@ -210,29 +178,6 @@
     display: grid;
     gap: 14px;
     margin-top: 10px;
-  }
-  .primary {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 50px;
-    padding: 0 20px;
-    border: 0;
-    border-radius: 14px;
-    background: #fff;
-    color: #000;
-    font-weight: 600;
-    font-size: 17px;
-    cursor: pointer;
-  }
-  .primary:active:not(:disabled) {
-    transform: scale(0.96);
-  }
-  .primary:disabled {
-    opacity: 0.7;
-    cursor: default;
   }
   .shake {
     animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);

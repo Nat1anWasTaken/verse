@@ -7,6 +7,8 @@
   import { hasTranslation } from '../lib/lyrics/chinese.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import Icon from './Icon.svelte';
+  import Button from './ui/Button.svelte';
+  import LineButton from './ui/LineButton.svelte';
 
   // Where the lyrics come from, shown in the lyrics' own place and manner:
   // each source a line, the one in use lit like the line being sung.
@@ -64,22 +66,23 @@
         {@const a = attemptOf(p.id) ?? (current && result ? result : undefined)}
         {@const waiting = !a && controller.phase === 'loading'}
         <li in:rise={{ delay: 40 + i * 28, y: 14 }}>
-          <button class="source press-line" aria-current={current} onclick={() => use(p.id)}>
-            <span class="lyric-line" class:lit={current}>{p.name}</span>
-            <span class="status" class:good={found(a?.status)} class:waiting>
-              {#if a}{LABEL[a.status]}{#if translated(a)}{' · With translations'}{/if}
-              {:else if waiting}Searching…
-              {:else}Not needed{#if p.translations}{' · Can have translations'}{/if}{/if}
-            </span>
-          </button>
+          <LineButton label={p.name} lit={current} stacked aria-current={current} onclick={() => use(p.id)}>
+            {#snippet detail()}
+              <span class="status" class:good={found(a?.status)} class:waiting>
+                {#if a}{LABEL[a.status]}{#if translated(a)}{' · With translations'}{/if}
+                {:else if waiting}Searching…
+                {:else}Not needed{#if p.translations}{' · Can have translations'}{/if}{/if}
+              </span>
+            {/snippet}
+          </LineButton>
         </li>
       {/each}
     </ul>
 
     <div class="actions" in:rise={{ delay: 60 + enabled.length * 28 }}>
-      <button class="capsule press" onclick={() => (controller.retry(track), onclose())}>
+      <Button onclick={() => (controller.retry(track), onclose())}>
         <Icon name="refresh" size={16} weight={2.2} /> Search Again
-      </button>
+      </Button>
     </div>
     <p class="panel-note">Choosing a source remembers it for this song.{result?.source ? ` Now showing ${nameOf(result.source)}.` : ''}</p>
   </div>
@@ -90,35 +93,6 @@
     list-style: none;
     margin: 6px 0 0;
     padding: 0;
-  }
-  .source {
-    display: block;
-    width: 100%;
-    padding: 10px 0 9px;
-    border: 0;
-    background: none;
-    text-align: left;
-    cursor: pointer;
-    transform-origin: 0 50%;
-  }
-  .source:hover .lyric-line:not(.lit) {
-    color: rgb(255 255 255 / 0.55);
-  }
-  .source:active .lyric-line {
-    transform: scale(0.97);
-    transition-duration: 0.12s;
-  }
-  .source:focus-visible {
-    outline: none;
-  }
-  .source:focus-visible .lyric-line {
-    color: rgb(255 255 255 / 0.7);
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
-  }
-  .lyric-line {
-    transform-origin: 0 50%;
   }
   .status {
     display: block;

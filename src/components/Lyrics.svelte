@@ -8,6 +8,7 @@
   import { untrack } from 'svelte';
   import { fade, rise } from '../lib/motion.ts';
   import Icon from './Icon.svelte';
+  import Button from './ui/Button.svelte';
 
   let { player, controller, track }: { player: Player; controller: LyricsController; track: Track } = $props();
 
@@ -99,7 +100,7 @@
       <p in:rise={{ delay: 50 }}>Instrumental</p>
     {:else if controller.phase === 'done'}
       <p in:rise>No lyrics found</p>
-      <button class="capsule press" in:rise={{ delay: 60 }} onclick={() => controller.retry(track)}>Search Again</button>
+      <div class="retry" in:rise={{ delay: 60 }}><Button onclick={() => controller.retry(track)}>Search Again</Button></div>
     {/if}
   </div>
 {/if}
@@ -168,7 +169,7 @@
     margin-bottom: 6px;
     opacity: 0.8;
   }
-  .status button {
+  .retry {
     margin-top: 12px;
   }
   .dots {
