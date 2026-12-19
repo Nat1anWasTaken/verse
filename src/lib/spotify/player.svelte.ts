@@ -23,10 +23,11 @@ export interface NowPlaying {
   albumName: string;
 }
 
-const POLL_PLAYING = 1000;
-const POLL_PAUSED = 2500;
+/** How often to read the playback state while the page is visible. */
+const POLL = 5000;
 const POLL_HIDDEN = 10_000;
-const POLL_IDLE = 4000;
+/** Wait after a 429 that carries no Retry-After header. */
+const BACKOFF_DEFAULT = 5000;
 
 function toNowPlaying(s: PlaybackState | null): NowPlaying | null {
   const item = s?.item;
@@ -67,6 +68,8 @@ export class Player {
   #expect: { seek: boolean; playing?: boolean; until: number } | null = null;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #running = false;
+  /** After a 429, no poll goes out before this time (performance.now()). */
+  #backoffUntil = 0;
 
   get durationMs() {
     return this.nowPlaying?.track.durationMs ?? 0;
@@ -103,14 +106,17 @@ export class Player {
   #schedule() {
     clearTimeout(this.#timer);
     if (!this.#running) return;
-    let delay = document.visibilityState === 'hidden' ? POLL_HIDDEN : !this.nowPlaying ? POLL_IDLE : this.anchor.playing ? POLL_PLAYING : POLL_PAUSED;
+    let delay = document.visibilityState === 'hidden' ? POLL_HIDDEN : POLL;
     // Catch the track change right when the song ends.
     const remaining = this.durationMs - this.position();
     if (this.anchor.playing && remaining > 0 && remaining < delay) delay = remaining + 150;
+    delay = Math.max(delay, this.#backoffUntil - performance.now());
     this.#timer = setTimeout(() => void this.poll(), delay);
   }
 
   async poll() {
+    // Spotify asked us to wait (Retry-After): don't spend more requests until then.
+    if (performance.now() < this.#backoffUntil) return this.#schedule();
     const epoch = this.#epoch;
     const sent = performance.now();
     try {
@@ -120,11 +126,11 @@ export class Player {
       this.error = null;
       this.#apply(s, sent + (received - sent) / 2);
     } catch (e) {
-      if (e instanceof api.SpotifyError && e.status === 429) this.error = 'Spotify is rate limiting; retrying shortly.';
-      else this.error = e instanceof Error ? e.message : String(e);
+      this.#onError(e);
     } finally {
       this.loaded = true;
-      this.#schedule();
+      // A command started meanwhile set its own, sooner, follow-up poll.
+      if (epoch === this.#epoch) this.#schedule();
     }
   }
 
@@ -146,20 +152,31 @@ export class Player {
   }
 
   async #command(fn: () => Promise<unknown>, optimistic?: () => void, expect?: { seek: boolean; playing?: boolean }) {
-    this.#epoch++;
+    const epoch = ++this.#epoch;
+    const confirmed = this.anchor;
     optimistic?.();
     this.#expect = expect ? { ...expect, until: performance.now() + 3000 } : null;
     try {
       await fn();
       this.error = null;
     } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e);
-      // The command failed: believe the next poll.
+      this.#onError(e);
+      // The command failed: believe the next poll, and undo the optimistic
+      // update now, since a rate limit can hold that poll back for a while.
       this.#expect = null;
+      if (epoch === this.#epoch) this.anchor = confirmed;
     }
     // Give Spotify a moment to apply the command, then read the real state.
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => void this.poll(), 350);
+  }
+
+  #onError(e: unknown) {
+    this.error = e instanceof Error ? e.message : String(e);
+    if (e instanceof api.SpotifyError && e.status === 429) {
+      const wait = e.retryAfter ? e.retryAfter * 1000 : BACKOFF_DEFAULT;
+      this.#backoffUntil = Math.max(this.#backoffUntil, performance.now() + wait);
+    }
   }
 
   toggle() {
