@@ -33,7 +33,7 @@ export function downgradeToLineSynced(line: LineInfo): LineInfo {
     subLine: sub,
   };
   if (line.translations !== undefined || line.pronunciation !== undefined) {
-    downgraded.translations = { ...(line.translations ?? {}) };
+    downgraded.translations = { ...line.translations };
     if (line.pronunciation !== undefined) downgraded.pronunciation = line.pronunciation;
   }
   return downgraded;

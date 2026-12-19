@@ -40,7 +40,7 @@ function run(input: string, full: boolean): Run {
   const trackMetadata: TrackMetadata = {};
   let curStateStartPosition = 0;
   let timeCalculationCache = 0;
-  let curTimestamps: number[] = new Array(64).fill(-1); // Max Count
+  let curTimestamps: number[] = Array.from({ length: 64 }, () => -1); // Max Count
   let curTimestamp = 0;
   let currentTimestampPosition = 0;
   let offset = 0;
@@ -50,7 +50,7 @@ function run(input: string, full: boolean): Run {
   let timeStampType = T_NONE;
 
   const extend = () => {
-    const next = new Array(curTimestamps.length * 2).fill(-1);
+    const next = Array.from({ length: curTimestamps.length * 2 }, () => -1);
     for (let k = 0; k < curTimestamps.length; k++) next[k] = curTimestamps[k];
     curTimestamps = next;
   };

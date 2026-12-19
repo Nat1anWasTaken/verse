@@ -222,7 +222,7 @@ export function isNumber(str: string): boolean {
 
 // #region CJK
 
-const SYMBOL = /[`~!@#$%^&*()+=|{}':;',\[\].<>/?~！@#￥%……&*（）——+|{}《》【】‘；：”“’。，、？"]/g;
+const SYMBOL = /[`~!@#$%^&*()+=|{}':;',[\].<>/?~！@#￥%……&*（）——+|{}《》【】‘；：”“’。，、？"]/g;
 const SYMBOL_ONE = new RegExp(SYMBOL.source);
 const CJK_BLOCK = /[\u4e00-\u9fff]/;
 

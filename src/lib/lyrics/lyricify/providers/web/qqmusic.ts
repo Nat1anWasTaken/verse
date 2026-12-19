@@ -5,7 +5,7 @@
 // typed models; `prop` reads them case-insensitively like Newtonsoft.
 import { fromBase64Utf8 } from '../../../codecs/bytes.ts';
 import { parseLyricDownloadResponse } from '../../decrypter/qrc-helper.ts';
-import { type ApiContext, baseHeaders, parseJson, postFormAsync, postJsonAsync } from './base.ts';
+import { type ApiContext, parseJson, postFormAsync, postJsonAsync } from './base.ts';
 
 const O = { refer: 'https://c.y.qq.com/' };
 const SEARCH_URL = 'https://u6.y.qq.com/cgi-bin/musicu.fcg';

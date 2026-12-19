@@ -40,7 +40,7 @@ export function getEndingInfoLinesCountOfData(lyrics: LyricsData): number {
 export function checkInfoLines(lines: LineInfo[], trackInfo?: TrackInfo | null): boolean[] {
   if (lines == null) return null!;
   const n = lines.length;
-  const flags: boolean[] = new Array(n).fill(false);
+  const flags: boolean[] = Array.from({ length: n }, () => false);
   if (n === 0) return flags;
   const startCount = getHeadingInfoLinesCount(lines, trackInfo);
   const endCount = getEndingInfoLinesCount(lines, trackInfo);
