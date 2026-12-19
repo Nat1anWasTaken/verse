@@ -3,6 +3,7 @@
   import { PROVIDERS } from '../lib/lyrics/providers.ts';
   import type { Track } from '../lib/lyrics/types.ts';
   import type { Player } from '../lib/spotify/player.svelte.ts';
+  import { untrack } from 'svelte';
 
   let { player, controller, track }: { player: Player; controller: LyricsController; track: Track } = $props();
 
@@ -12,10 +13,17 @@
   const nameOf = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
 
   // New lyrics: hand them to <am-lyrics> and put its clock where Spotify is.
+  // Only new lyrics may re-run this: assigning `lyrics` rebuilds the layout and
+  // snaps every line into place, which would cut off the lines' spring motion
+  // on every seek or poll. The position is read untracked for that reason.
   $effect(() => {
     if (!el || !timed) return;
-    el.lyrics = result!.lyrics ?? null;
-    el.syncTime(player.position() / 1000, player.anchor.playing);
+    const lyrics = result!.lyrics ?? null;
+    const target = el;
+    untrack(() => {
+      target.lyrics = lyrics;
+      target.syncTime(player.position() / 1000, player.anchor.playing);
+    });
   });
 
   // Every time the position sample changes (poll, seek, play/pause), re-sync its clock.

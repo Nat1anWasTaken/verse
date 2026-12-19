@@ -59,6 +59,12 @@ export class Player {
   userId = $state<string | undefined>(undefined);
   /** Set by a command so a poll that started before it can't undo it. */
   #epoch = 0;
+  /**
+   * What a seek or play/pause asked for. Spotify takes a moment to apply a
+   * command, and polls in between still report the old state; following them
+   * would throw the lyrics back and forth instead of letting them glide.
+   */
+  #expect: { seek: boolean; playing?: boolean; until: number } | null = null;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #running = false;
 
@@ -128,19 +134,28 @@ export class Player {
     if (np?.key !== this.nowPlaying?.key) this.nowPlaying = np;
     const progressMs = s?.progress_ms ?? 0;
     const playing = !!s?.is_playing && !!np;
+    const e = this.#expect;
+    if (e && at < e.until && np && np.key === this.nowPlaying?.key) {
+      const agrees = (e.playing === undefined || e.playing === playing) && (!e.seek || Math.abs(this.position(at) - progressMs) < 1500);
+      if (!agrees) return;
+    }
+    this.#expect = null;
     // Small differences are network jitter: keep the anchor so clocks don't twitch.
     const drift = Math.abs(this.position(at) - progressMs);
     if (playing !== this.anchor.playing || drift > 400 || !this.anchor.at) this.anchor = { progressMs, at, playing };
   }
 
-  async #command(fn: () => Promise<unknown>, optimistic?: () => void) {
+  async #command(fn: () => Promise<unknown>, optimistic?: () => void, expect?: { seek: boolean; playing?: boolean }) {
     this.#epoch++;
     optimistic?.();
+    this.#expect = expect ? { ...expect, until: performance.now() + 3000 } : null;
     try {
       await fn();
       this.error = null;
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
+      // The command failed: believe the next poll.
+      this.#expect = null;
     }
     // Give Spotify a moment to apply the command, then read the real state.
     clearTimeout(this.#timer);
@@ -152,6 +167,7 @@ export class Player {
     return this.#command(
       () => (playing ? api.pause() : api.play()),
       () => (this.anchor = { progressMs: this.position(), at: performance.now(), playing: !playing }),
+      { seek: false, playing: !playing },
     );
   }
 
@@ -167,6 +183,7 @@ export class Player {
     return this.#command(
       () => api.seek(ms),
       () => (this.anchor = { progressMs: ms, at: performance.now(), playing: this.anchor.playing }),
+      { seek: true },
     );
   }
 
