@@ -179,8 +179,16 @@
     display: block;
   }
 
-  /* Mobile: cover and title on top, lyrics in the middle, controls at the bottom. */
+  /* Mobile: cover and title on top, lyrics in the middle, controls at the bottom.
+     The phone's lyrics are 34 pt on a 402 pt screen, and everything (artwork,
+     title, lyrics, progress bar) lines up on one margin, 0.95 of the lyric
+     size. Both follow the width here, not the lyrics box's height: under
+     Safari's toolbars the box is far shorter than the phone's 711 pt, and
+     <am-lyrics> sizing itself from the height shrank the lyrics to ~24 px.
+     The dvh term only steps in on short screens (landscape, small phones). */
   .screen {
+    --lyric-size: clamp(22px, min(8.46vw, 5.6dvh), 44px);
+    --gutter: calc(var(--lyric-size) * 0.95);
     position: relative;
     height: 100%;
     display: grid;
@@ -200,11 +208,12 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 20px 6px;
+    padding: 16px var(--gutter) 6px;
     min-width: 0;
   }
   .thumb {
-    --am-cover-size: 56px;
+    /* 70 pt on the phone; smaller where height is short. */
+    --am-cover-size: clamp(44px, min(17.5vw, 10dvh), 72px);
     flex: none;
   }
   .titles {
@@ -236,6 +245,8 @@
     grid-area: lyrics;
     min-height: 0;
     position: relative;
+    /* Lines past the box would otherwise show through the header and controls. */
+    overflow: hidden;
   }
   /* The lyrics step back out of focus while a panel takes their place. */
   .lyrics-view {
@@ -265,7 +276,7 @@
 
   .controls {
     grid-area: controls;
-    padding: 4px 24px max(20px, env(safe-area-inset-bottom));
+    padding: 4px var(--gutter) max(20px, env(safe-area-inset-bottom));
   }
 
   .error {

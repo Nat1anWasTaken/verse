@@ -225,7 +225,7 @@ am-progress:focus-visible {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding: 18px 22px 30vh;
+  padding: 18px var(--gutter, 22px) 30vh;
   mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 90px), transparent);
 }
 .panel-scroll::-webkit-scrollbar {

@@ -77,6 +77,7 @@
     position: absolute;
     inset: 0;
     height: 100%;
+    --am-lyrics-font-size: var(--lyric-size, 34px);
     --am-lyrics-max-line-width: 15em;
   }
   @media (min-width: 820px) and (orientation: landscape) {
@@ -91,7 +92,7 @@
     position: absolute;
     inset: 0;
     overflow-y: auto;
-    padding: 12px 28px 40vh;
+    padding: 12px var(--gutter, 28px) 40vh;
     font-size: clamp(22px, 2.2vw, 32px);
     font-weight: 640;
     line-height: 1.3;

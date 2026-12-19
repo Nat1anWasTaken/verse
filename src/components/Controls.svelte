@@ -51,6 +51,7 @@
     align-items: center;
     /* The phone puts forward/backward 107.9 pt either side of play/pause. */
     gap: clamp(28px, 12vw, 46px);
-    padding-top: 6px;
+    /* The phone leaves ~88 pt between the bar and the buttons' centres. */
+    padding-top: clamp(6px, 2.6dvh, 22px);
   }
 </style>
