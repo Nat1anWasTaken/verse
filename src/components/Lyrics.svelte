@@ -1,0 +1,158 @@
+<script lang="ts">
+  import type { LyricsController } from '../lib/lyrics/controller.svelte.ts';
+  import { PROVIDERS } from '../lib/lyrics/providers.ts';
+  import type { Track } from '../lib/lyrics/types.ts';
+  import type { Player } from '../lib/spotify/player.svelte.ts';
+
+  let { player, controller, track }: { player: Player; controller: LyricsController; track: Track } = $props();
+
+  let el = $state<(HTMLElement & { lyrics: unknown; syncTime(t: number, playing?: boolean): void }) | undefined>();
+  const result = $derived(controller.result);
+  const timed = $derived(result?.status === 'word' || result?.status === 'line');
+  const nameOf = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
+
+  // New lyrics: hand them to <am-lyrics> and put its clock where Spotify is.
+  $effect(() => {
+    if (!el || !timed) return;
+    el.lyrics = result!.lyrics ?? null;
+    el.syncTime(player.position() / 1000, player.anchor.playing);
+  });
+
+  // Every time the position sample changes (poll, seek, play/pause), re-sync its clock.
+  $effect(() => {
+    const a = player.anchor;
+    if (el && timed) el.syncTime(player.position() / 1000, a.playing);
+  });
+
+  // Tapping a line seeks Spotify there.
+  $effect(() => {
+    if (!el) return;
+    const onLine = (e: Event) => {
+      const time = (e as CustomEvent<{ time: number }>).detail?.time;
+      if (typeof time === 'number') player.seek(time * 1000);
+    };
+    el.addEventListener('lineclick', onLine);
+    return () => el?.removeEventListener('lineclick', onLine);
+  });
+</script>
+
+{#if timed}
+  {#key result}
+    <am-lyrics bind:this={el} class="am"></am-lyrics>
+  {/key}
+{:else if result?.status === 'plain'}
+  <div class="plain">
+    <p class="badge">Not synced · {nameOf(result.source)}</p>
+    {#each (result.text ?? '').split('\n') as line, i (i)}
+      <p class:gap={!line.trim()}>{line}</p>
+    {/each}
+  </div>
+{:else}
+  <div class="status" aria-live="polite">
+    {#if controller.phase === 'loading'}
+      <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="sr-only">Looking for lyrics</p>
+    {:else if result?.status === 'instrumental'}
+      <p class="big">♪</p>
+      <p>Instrumental</p>
+    {:else if controller.phase === 'done'}
+      <p>No lyrics found</p>
+      <button onclick={() => controller.retry(track)}>Search again</button>
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .am {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    --am-lyrics-max-line-width: 15em;
+  }
+  @media (min-width: 820px) and (orientation: landscape) {
+    .am {
+      --am-lyrics-font-size: clamp(30px, 2.6vw, 46px);
+      --am-lyrics-anchor: min(3.2em, 28%);
+      --am-lyrics-padding-inline: 0.4em;
+    }
+  }
+
+  .plain {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    padding: 12px 28px 40vh;
+    font-size: clamp(22px, 2.2vw, 32px);
+    font-weight: 640;
+    line-height: 1.3;
+    color: rgb(255 255 255 / 0.85);
+    mix-blend-mode: plus-lighter;
+    mask-image: linear-gradient(transparent, #000 6%, #000 80%, transparent);
+  }
+  .plain p {
+    margin: 0 0 0.45em;
+  }
+  .plain p.gap {
+    height: 0.6em;
+  }
+  .plain .badge {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg-3);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 1.2em;
+  }
+
+  .status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--fg-2);
+    mix-blend-mode: plus-lighter;
+    text-align: center;
+  }
+  .status p {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .status .big {
+    font-size: 48px;
+  }
+  .status button {
+    margin-top: 10px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--glass);
+    cursor: pointer;
+  }
+  .dots {
+    display: flex;
+    gap: 10px;
+  }
+  .dots span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.5);
+    animation: breathe 1.4s ease-in-out infinite;
+  }
+  .dots span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .dots span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+  @keyframes breathe {
+    50% {
+      transform: scale(1.35);
+      background: rgb(255 255 255 / 0.9);
+    }
+  }
+</style>

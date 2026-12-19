@@ -1,0 +1,15 @@
+// Cloudflare Workers deployment: `npm run deploy`, or push to main (see
+// .github/workflows/ci.yml). One Worker serves the app and the lyrics proxy.
+{
+  "name": "verse",
+  "main": "./server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only the proxy runs the script; everything else is a static file.
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+}
