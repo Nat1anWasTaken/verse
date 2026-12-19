@@ -100,9 +100,10 @@
     { value: false, label: 'Hide' },
   ];
   const CHINESE = [
-    { value: false, label: 'As Sent' },
-    { value: true, label: '繁體中文' },
-  ];
+    { value: 'sent', label: 'As Sent' },
+    { value: 'hant', label: '繁體中文', lang: 'zh-Hant' },
+    { value: 'hans', label: '简体中文', lang: 'zh-Hans' },
+  ] as const;
 
   const flipMs = reducedMotion() ? 0 : springs.smooth.ms;
   const slideMs = reducedMotion() ? 0 : 320;
@@ -196,14 +197,18 @@
       <ChoiceGroup
         label="Chinese translations"
         options={CHINESE}
-        bind:value={settings.data.traditional}
+        bind:value={settings.data.chinese}
         disabled={!settings.data.translation}
         onchange={save}
       />
       <p class="panel-note">
-        {settings.data.traditional
-          ? 'Chinese translations are converted to Traditional Chinese with Taiwan’s usual words (视频 → 影片). The dictionary (about 400 kB) loads the first time it’s needed.'
-          : 'Chinese translations are shown as the source sends them, usually in Simplified Chinese.'}
+        {#if settings.data.chinese === 'hant'}
+          Chinese translations are converted to Traditional Chinese with Taiwan’s usual words (视频 → 影片). The dictionary (about 400 kB) loads the first time it’s needed.
+        {:else if settings.data.chinese === 'hans'}
+          Translations sent in Traditional Chinese are converted to Simplified Chinese with Mainland China’s usual words (軟體 → 软件). The dictionary (about 40 kB) loads the first time it’s needed.
+        {:else}
+          Chinese translations are shown as the source sends them, usually in Simplified Chinese.
+        {/if}
       </p>
     </section>
 

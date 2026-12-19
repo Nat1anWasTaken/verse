@@ -7,7 +7,8 @@
   type Props = {
     /** The group's accessible name. */
     label: string;
-    options: readonly { value: T; label: string }[];
+    /** `lang` marks a label in another language, so it's read and drawn as one. */
+    options: readonly { value: T; label: string; lang?: string }[];
     value: T;
     disabled?: boolean;
     /** Called after `value` changes, by click or key. */
@@ -41,17 +42,22 @@
 <!-- svelte-ignore a11y_interactive_supports_focus (the radios inside take focus, one at a time) -->
 <div class="choices" role="radiogroup" aria-label={label} bind:this={group} {onkeydown}>
   {#each options as o, i (o.label)}
-    <Button role="radio" aria-checked={i === chosen} tabindex={i === Math.max(0, chosen) ? 0 : -1} {disabled} onclick={() => choose(i)}>{o.label}</Button>
+    <Button role="radio" lang={o.lang} aria-checked={i === chosen} tabindex={i === Math.max(0, chosen) ? 0 : -1} {disabled} onclick={() => choose(i)}>{o.label}</Button>
   {/each}
 </div>
 
 <style>
   .choices {
-    --button-min-width: 132px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     /* Spaced like .panel-note, the text that usually follows it. */
     margin-top: 10px;
+  }
+  /* Three choices still share a row on a phone; two keep their full width. */
+  .choices > :global(.button) {
+    flex: 1 1 0;
+    min-width: 96px;
+    max-width: 132px;
   }
 </style>

@@ -4,7 +4,7 @@
   import type { Track } from '../lib/lyrics/types.ts';
   import type { Player } from '../lib/spotify/player.svelte.ts';
   import { settings } from '../lib/settings.svelte.ts';
-  import { converter, hasChineseTranslation, loadConverter, withTraditionalTranslations } from '../lib/lyrics/traditional.ts';
+  import { converter, hasChineseTranslation, loadConverter, withConvertedTranslations, type Script } from '../lib/lyrics/chinese.ts';
   import { untrack } from 'svelte';
   import { fade, rise } from '../lib/motion.ts';
   import Icon from './Icon.svelte';
@@ -17,21 +17,23 @@
   const timed = $derived(result?.status === 'word' || result?.status === 'line');
   const nameOf = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
 
-  // Simplified → Traditional for the translations needs a dictionary that is
-  // loaded on first use. With the setting on it's fetched while the browser is
-  // idle, usually before the first lyrics arrive. Lyrics that come sooner are
-  // shown as sent and converted once it's there; if it can't be loaded at all
-  // (offline before it was ever used) they stay as sent.
-  let dict = $state<'idle' | 'ready' | 'failed'>(converter() ? 'ready' : 'idle');
-  const wanted = $derived(settings.data.translation && settings.data.traditional);
+  // Converting the translations (Simplified ⇄ Traditional) needs a dictionary
+  // that is loaded on first use. With the setting on it's fetched while the
+  // browser is idle, usually before the first lyrics arrive. Lyrics that come
+  // sooner are shown as sent and converted once it's there; if it can't be
+  // loaded at all (offline before it was ever used) they stay as sent.
+  const initial = (s: Script) => (converter(s) ? 'ready' : 'idle');
+  let dict = $state<Record<Script, 'idle' | 'ready' | 'failed'>>({ hant: initial('hant'), hans: initial('hans') });
+  const script = $derived<Script | null>(settings.data.translation && settings.data.chinese !== 'sent' ? settings.data.chinese : null);
   const raw = $derived(timed ? (result!.lyrics ?? null) : null);
-  const convert = $derived(wanted && dict === 'ready' && hasChineseTranslation(raw));
+  const convert = $derived(script != null && dict[script] === 'ready' && hasChineseTranslation(raw));
   $effect(() => {
-    if (!wanted || dict !== 'idle') return;
+    const to = script;
+    if (!to || dict[to] !== 'idle') return;
     const load = () =>
-      loadConverter().then(
-        () => (dict = 'ready'),
-        () => (dict = 'failed'),
+      loadConverter(to).then(
+        () => (dict[to] = 'ready'),
+        () => (dict[to] = 'failed'),
       );
     // Needed right now, or only soon.
     if (hasChineseTranslation(raw)) void load();
@@ -51,7 +53,7 @@
   // position is read untracked for that reason.
   $effect(() => {
     if (!el || !timed) return;
-    const lyrics = convert && raw != null ? withTraditionalTranslations(raw, converter()!) : raw;
+    const lyrics = convert && raw != null && script ? withConvertedTranslations(raw, script, converter(script)!) : raw;
     const target = el;
     untrack(() => {
       target.lyrics = lyrics;

@@ -27,8 +27,6 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    /* A group of buttons (ChoiceGroup) can ask them all to be at least this wide. */
-    min-width: var(--button-min-width, auto);
     min-height: 36px;
     padding: 0 16px;
     border: 0;
