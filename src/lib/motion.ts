@@ -45,7 +45,7 @@ export const springs = {
   smooth: spring(0.42, 0),
   /** Things that pop: menus, buttons released, the artwork growing back (`.snappy`/`.bouncy`). */
   bouncy: spring(0.5, 0.28),
-  /** Sheets and pushed pages. */
+  /** Larger moves. */
   sheet: spring(0.5, 0.06),
 };
 
@@ -68,18 +68,6 @@ interface TransitionConfig {
 
 const easeIn = (t: number) => t * t * t;
 
-/** A context menu growing out of its button, and shrinking back into it. */
-export function popover(_: Element, { out = false }: { out?: boolean } = {}): TransitionConfig {
-  if (reducedMotion()) return { duration: 150, css: (t) => `opacity: ${t}` };
-  if (out) return { duration: 180, easing: easeIn, css: (t) => `opacity: ${t}; transform: scale(${0.85 + 0.15 * t})` };
-  const s = springs.bouncy;
-  return {
-    duration: s.ms,
-    easing: s.ease,
-    css: (t) => `opacity: ${Math.min(1, t * 2.5)}; transform: scale(${0.25 + 0.75 * t}); filter: blur(${Math.max(0, (1 - t) * 8)}px)`,
-  };
-}
-
 /** Content arriving: a short fade up. */
 export function rise(_: Element, { delay = 0, y = 10 }: { delay?: number; y?: number } = {}): TransitionConfig {
   if (reducedMotion()) return { duration: 150, delay, css: (t) => `opacity: ${t}` };
@@ -90,4 +78,22 @@ export function rise(_: Element, { delay = 0, y = 10 }: { delay?: number; y?: nu
 /** Plain fade, for scrims. */
 export function fade(_: Element, { duration = 220 }: { duration?: number } = {}): TransitionConfig {
   return { duration, css: (t) => `opacity: ${t}` };
+}
+
+/** A panel taking the lyrics' place: it rises into focus out of a slight blur. */
+export function panelIn(_: Element, { delay = 0 }: { delay?: number } = {}): TransitionConfig {
+  if (reducedMotion()) return { duration: 150, delay, css: (t) => `opacity: ${t}` };
+  const s = springs.smooth;
+  return {
+    duration: s.ms,
+    delay,
+    easing: s.ease,
+    css: (t) => `opacity: ${Math.min(1, t * 1.4)}; transform: translateY(${(1 - t) * 28}px) scale(${0.98 + 0.02 * t}); filter: blur(${(1 - t) * 8}px)`,
+  };
+}
+
+/** …and leaves by sinking back out of focus. */
+export function panelOut(_: Element): TransitionConfig {
+  if (reducedMotion()) return { duration: 120, css: (t) => `opacity: ${t}` };
+  return { duration: 220, easing: easeIn, css: (t) => `opacity: ${t}; transform: scale(${0.96 + 0.04 * t}); filter: blur(${(1 - t) * 8}px)` };
 }

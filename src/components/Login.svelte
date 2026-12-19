@@ -41,7 +41,7 @@
   }
 </script>
 
-<am-lyrics-background class="bg sheet-host" src="/icons/backdrop.png">
+<am-lyrics-background class="bg" src="/icons/backdrop.png">
   <main class="login">
     <img class="logo" src="/icons/icon.svg" alt="" width="84" height="84" in:rise={{ y: 18 }} />
     <h1 in:rise={{ delay: 60 }}>Verse</h1>

@@ -6,7 +6,7 @@
   import Controls from './Controls.svelte';
   import Lyrics from './Lyrics.svelte';
   import Settings from './Settings.svelte';
-  import SourceMenu from './SourceMenu.svelte';
+  import SourcesPanel from './SourcesPanel.svelte';
   import Icon, { type IconName } from './Icon.svelte';
   import Marquee from './ui/Marquee.svelte';
   import Spinner from './ui/Spinner.svelte';
@@ -16,10 +16,16 @@
 
   const player = untrack(() => given) ?? new Player();
   const lyrics = new LyricsController();
-  let settingsOpen = $state(false);
-  let sourceOpen = $state(false);
+  /** What fills the lyrics' place: the lyrics, or a panel shown instead of them. */
+  let panel = $state<'lyrics' | 'sources' | 'settings'>('lyrics');
   let devices = $state<Device[] | null>(null);
-  let sourceButton = $state<HTMLElement>();
+
+  const toggle = (p: 'sources' | 'settings') => (panel = panel === p ? 'lyrics' : p);
+  function logOut() {
+    panel = 'lyrics';
+    player.stop();
+    onlogout();
+  }
 
   function deviceIcon(type: string): IconName {
     const t = type.toLowerCase();
@@ -56,7 +62,12 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (settingsOpen || (e.target as HTMLElement)?.closest('input, textarea, select, dialog')) return;
+    if (e.key === 'Escape' && panel !== 'lyrics') {
+      panel = 'lyrics';
+      return;
+    }
+    // Keys on a focused control are that control's (only keyboard use leaves one focused).
+    if ((e.target as HTMLElement)?.closest('input, textarea, select, button, a, am-icon-button, am-progress')) return;
     if (e.code === 'Space') {
       e.preventDefault();
       player.toggle();
@@ -73,7 +84,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<am-lyrics-background class="bg sheet-host" src={np?.coverUrl ?? '/icons/backdrop.png'}>
+<am-lyrics-background class="bg" src={np?.coverUrl ?? '/icons/backdrop.png'}>
   {#if np}
     <div class="screen">
       <div class="art" class:paused={!player.anchor.playing}>
@@ -91,33 +102,38 @@
         <div class="actions">
           <button
             class="glass-button press"
-            bind:this={sourceButton}
             aria-label="Lyrics source"
-            aria-haspopup="menu"
-            aria-expanded={sourceOpen}
+            aria-pressed={panel === 'sources'}
             title="Lyrics source"
-            onclick={() => (sourceOpen = !sourceOpen)}
+            onclick={() => toggle('sources')}
           >
             <Icon name="quote" size={17} weight={1.9} />
           </button>
-          <button class="glass-button press" aria-label="Settings" title="Settings" onclick={() => (settingsOpen = true)}>
+          <button class="glass-button press" aria-label="Settings" aria-pressed={panel === 'settings'} title="Settings" onclick={() => toggle('settings')}>
             <Icon name="more" size={17} />
           </button>
         </div>
       </header>
 
       <section class="lyrics" aria-label="Lyrics">
-        <Lyrics {player} controller={lyrics} track={np.track} />
+        <div class="lyrics-view" class:away={panel !== 'lyrics'} inert={panel !== 'lyrics'}>
+          <Lyrics {player} controller={lyrics} track={np.track} />
+        </div>
+        {#if panel === 'sources'}
+          <SourcesPanel controller={lyrics} track={np.track} onclose={() => (panel = 'lyrics')} />
+        {:else if panel === 'settings'}
+          <Settings onlogout={logOut} onchange={() => lyrics.load(np?.track ?? null, true)} />
+        {/if}
       </section>
 
       <footer class="controls">
         <Controls {player} />
         {#if player.error}<p class="error" role="status" transition:rise={{ y: -6 }}>{player.error}</p>{/if}
       </footer>
-
-      {#if sourceOpen}
-        <SourceMenu controller={lyrics} track={np.track} anchor={sourceButton} onclose={() => (sourceOpen = false)} />
-      {/if}
+    </div>
+  {:else if panel === 'settings'}
+    <div class="standalone">
+      <Settings onclose={() => (panel = 'lyrics')} onlogout={logOut} onchange={() => {}} />
     </div>
   {:else}
     <div class="empty">
@@ -145,7 +161,7 @@
           </div>
         {/if}
         {#if player.error}<p class="error" transition:rise>{player.error}</p>{/if}
-        <button class="glass-pill press settings-link" in:rise={{ delay: 200 }} onclick={() => (settingsOpen = true)}>Settings</button>
+        <button class="capsule press settings-link" in:rise={{ delay: 200 }} onclick={() => (panel = 'settings')}>Settings</button>
       {:else}
         <div class="connecting" in:rise>
           <Spinner size={22} />
@@ -155,17 +171,6 @@
     </div>
   {/if}
 </am-lyrics-background>
-
-{#if settingsOpen}
-  <Settings
-    onclose={() => (settingsOpen = false)}
-    onlogout={() => {
-      player.stop();
-      onlogout();
-    }}
-    onchange={() => lyrics.load(np?.track ?? null, true)}
-  />
-{/if}
 
 <style>
   .bg {
@@ -231,6 +236,31 @@
     grid-area: lyrics;
     min-height: 0;
     position: relative;
+  }
+  /* The lyrics step back out of focus while a panel takes their place. */
+  .lyrics-view {
+    position: absolute;
+    inset: 0;
+    transition:
+      opacity 0.3s ease,
+      transform var(--spring-smooth-ms) var(--spring-smooth),
+      filter 0.3s ease;
+  }
+  .lyrics-view.away {
+    opacity: 0;
+    transform: scale(0.96);
+    filter: blur(10px);
+    pointer-events: none;
+  }
+  .standalone {
+    position: relative;
+    height: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: max(16px, env(safe-area-inset-top)) 0 0;
+  }
+  .standalone :global(.panel) {
+    top: max(16px, env(safe-area-inset-top));
   }
 
   .controls {

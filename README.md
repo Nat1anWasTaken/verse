@@ -105,7 +105,7 @@ src/lib/lyrics/resolve.ts       ordering, candidates, fallbacks
 src/lib/lyrics/convert.ts       Lyricify's LyricsData → synced-lyrics' model
 src/lib/lyrics/lyricify/        TypeScript port of Lyricify Lyrics Helper (see below)
 src/components/                 the interface
-src/components/ui/              iOS-style pieces: sheet, switch, segmented control, spinner, marquee
+src/components/ui/              small pieces: activity spinner, scrolling title
 src/lib/motion.ts               spring easings (SwiftUI's duration + bounce) for CSS, WAAPI and Svelte transitions
 public/sw.js                    service worker
 ```

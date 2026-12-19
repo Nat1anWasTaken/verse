@@ -29,10 +29,6 @@
   --glass: rgb(255 255 255 / 0.14);
   --glass-strong: rgb(255 255 255 / 0.24);
 
-  /* Menus and popovers (iOS "thick material", dark). */
-  --material: rgb(37 37 37 / 0.68);
-  --material-blur: blur(40px) saturate(1.8);
-
   --radius: 12px;
   --radius-lg: 22px;
 
@@ -78,9 +74,22 @@ select {
   font: inherit;
 }
 
+/* Focus rings only for keyboard use, soft and rounded like the rest of the
+   screen. (main.ts also drops focus after a tap or click, so a later shortcut
+   key doesn't light up whatever was clicked.) */
+:focus {
+  outline: none;
+}
 :focus-visible {
-  outline: 2px solid rgb(255 255 255 / 0.75);
-  outline-offset: 2px;
+  outline: 2px solid rgb(255 255 255 / 0.5);
+  outline-offset: 3px;
+}
+am-progress:focus-visible,
+am-icon-button:focus-visible {
+  outline: none;
+}
+am-progress:focus-visible {
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.55));
 }
 
 .sr-only {
@@ -134,11 +143,25 @@ select {
   background: rgb(255 255 255 / 0.3);
 }
 
-/* A capsule over the album art ("Search again"). */
-.glass-pill {
-  padding: 8px 16px;
+/* "Lit": a toggle that is on, as Apple Music's lyrics and queue buttons. */
+.glass-button[aria-pressed='true'],
+.capsule[aria-pressed='true'],
+.capsule[aria-checked='true'] {
+  background: rgb(255 255 255 / 0.92);
+  color: rgb(0 0 0 / 0.82);
+  mix-blend-mode: normal;
+}
+
+/* A translucent capsule button over the album art. */
+.capsule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--glass);
   color: #fff;
   font-size: 15px;
@@ -146,25 +169,116 @@ select {
   cursor: pointer;
   mix-blend-mode: plus-lighter;
 }
-.glass-pill:hover {
+.capsule:hover {
   background: var(--glass-strong);
 }
-
-/* ── Presenting a sheet ────────────────────────────────────────────────────
-   On phones the screen behind a sheet sinks back, as on iOS. */
-.sheet-host {
-  transform-origin: 50% 100%;
-  transition:
-    transform var(--spring-sheet-ms) var(--spring-sheet),
-    border-radius var(--spring-sheet-ms) var(--spring-sheet),
-    filter 0.35s ease;
+.capsule:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
-@media (max-width: 600px) {
-  :root[data-sheet='open'] .sheet-host {
-    transform: translateY(calc(env(safe-area-inset-top) + 10px)) scale(0.92);
-    border-radius: 14px;
-    overflow: hidden;
-    filter: brightness(0.7);
+.capsule.danger {
+  color: #ffb1a8;
+}
+
+/* A text field over the album art. */
+.glass-field {
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-size: 16px;
+  mix-blend-mode: plus-lighter;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.glass-field.mono {
+  font-family: var(--font-mono);
+  font-size: 15px;
+}
+.glass-field::placeholder {
+  color: rgb(255 255 255 / 0.38);
+  font-family: var(--font);
+}
+.glass-field:focus {
+  background: rgb(255 255 255 / 0.16);
+}
+.glass-field:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.4);
+}
+
+/* ── Panels that take the lyrics' place (sources, settings) ────────────────
+   Written like the lyrics: big bold lines in white, lit when they're "on",
+   dimmed when not, all added onto the moving background with plus-lighter. */
+.panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 18px 22px 30vh;
+  mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 90px), transparent);
+}
+.panel-scroll::-webkit-scrollbar {
+  display: none;
+}
+.panel-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: rgb(255 255 255 / 0.55);
+  mix-blend-mode: plus-lighter;
+}
+.panel-note {
+  margin: 10px 0 0;
+  max-width: 34em;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.45);
+  mix-blend-mode: plus-lighter;
+}
+.lyric-line {
+  --line-size: 26px;
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--line-size);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.012em;
+  color: rgb(255 255 255 / 0.3);
+  mix-blend-mode: plus-lighter;
+  transition:
+    color 0.45s ease,
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    filter 0.45s ease;
+}
+.lyric-line.lit {
+  color: rgb(255 255 255 / 0.96);
+}
+@media (min-width: 820px) and (orientation: landscape) {
+  .panel-scroll {
+    padding: 4vh 0.4em 40vh;
+  }
+  .panel-scroll > * {
+    max-width: 600px;
+  }
+  .lyric-line {
+    --line-size: clamp(28px, 2.3vw, 40px);
+  }
+  .panel-title {
+    font-size: 17px;
   }
 }
 
