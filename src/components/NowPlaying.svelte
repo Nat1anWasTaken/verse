@@ -102,7 +102,7 @@
           </div>
         {/key}
         <div class="actions">
-          <IconButton icon="quote" weight={1.9} label="Lyrics source" title="Lyrics source" pressed={panel === 'sources'} onclick={() => toggle('sources')} />
+          <IconButton icon="quote" label="Lyrics source" title="Lyrics source" pressed={panel === 'sources'} onclick={() => toggle('sources')} />
           <IconButton icon="more" label="Settings" title="Settings" pressed={panel === 'settings'} onclick={() => toggle('settings')} />
         </div>
       </header>

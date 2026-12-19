@@ -36,14 +36,15 @@
   aria-hidden="true"
 >
   {#if name === 'quote'}
-    <path d="M12 3.5c5 0 9 3.3 9 7.4s-4 7.4-9 7.4c-1 0-2-.1-2.9-.4L4.6 20.2l1.1-3.7C4 15.1 3 13.1 3 10.9 3 6.8 7 3.5 12 3.5Z" />
-    <!-- Two filled closing quotes (”): a dot with a curled tail each. -->
-    <g fill="currentColor" stroke="none">
-      <circle cx="9.2" cy="10" r="1.95" />
-      <path d="M11.15 10c0 2.3-1.15 3.85-3.1 4.5-.45.15-.75-.5-.35-.75.9-.55 1.4-1.35 1.5-2.45Z" />
-      <circle cx="14.8" cy="10" r="1.95" />
-      <path d="M16.75 10c0 2.3-1.15 3.85-3.1 4.5-.45.15-.75-.5-.35-.75.9-.55 1.4-1.35 1.5-2.45Z" />
-    </g>
+    <!-- quote.bubble.fill: a solid bubble with two closing quotes (”) cut out. -->
+    <path
+      fill="currentColor"
+      stroke="none"
+      fill-rule="evenodd"
+      d="M12 3.5C17.25 3.5 21 6.8 21 10.75S17.25 18 12 18C10.9 18 9.85 17.85 8.9 17.55C7.7 18.6 5.9 19.5 4.2 19.7C3.85 19.75 3.65 19.35 3.9 19.1C4.75 18.25 5.35 17.2 5.55 16.15C3.95 14.85 3 12.9 3 10.75C3 6.8 6.75 3.5 12 3.5Z
+         M9.35 7.7A1.6 1.6 0 0 1 10.95 9.3C10.95 12.1 9.59 13.38 7.83 13.78C8.71 12.9 9.27 11.94 9.35 10.9A1.6 1.6 0 0 1 9.35 7.7Z
+         M14.65 7.7A1.6 1.6 0 0 1 16.25 9.3C16.25 12.1 14.89 13.38 13.13 13.78C14.01 12.9 14.57 11.94 14.65 10.9A1.6 1.6 0 0 1 14.65 7.7Z"
+    />
   {:else if name === 'more'}
     <circle cx="5.5" cy="12" r="1.9" fill="currentColor" stroke="none" />
     <circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none" />
