@@ -199,23 +199,28 @@
       </div>
       <p class="panel-note">Shown under each line when the source has them: QQ Music, NetEase Cloud Music and KuGou Music translate into Simplified Chinese.</p>
       <div class="choices" role="radiogroup" aria-label="Chinese translations">
-        {#each [{ v: false, label: 'As Sent' }, { v: true, label: '繁體中文' }] as const as o (o.label)}
+        {#each [{ v: 'sent', label: 'As Sent', lang: undefined }, { v: 'hant', label: '繁體中文', lang: 'zh-Hant' }, { v: 'hans', label: '简体中文', lang: 'zh-Hans' }] as const as o (o.v)}
           <button
             class="capsule choice press"
             role="radio"
-            aria-checked={settings.data.traditional === o.v}
+            lang={o.lang}
+            aria-checked={settings.data.chinese === o.v}
             disabled={!settings.data.translation}
             onclick={() => {
-              settings.data.traditional = o.v;
+              settings.data.chinese = o.v;
               settings.save();
             }}>{o.label}</button
           >
         {/each}
       </div>
       <p class="panel-note">
-        {settings.data.traditional
-          ? 'Chinese translations are converted to Traditional Chinese with Taiwan’s usual words (视频 → 影片). The dictionary (about 400 kB) loads the first time it’s needed.'
-          : 'Chinese translations are shown as the source sends them, usually in Simplified Chinese.'}
+        {#if settings.data.chinese === 'hant'}
+          Chinese translations are converted to Traditional Chinese with Taiwan’s usual words (视频 → 影片). The dictionary (about 400 kB) loads the first time it’s needed.
+        {:else if settings.data.chinese === 'hans'}
+          Translations sent in Traditional Chinese are converted to Simplified Chinese with Mainland China’s usual words (軟體 → 软件). The dictionary (about 40 kB) loads the first time it’s needed.
+        {:else}
+          Chinese translations are shown as the source sends them, usually in Simplified Chinese.
+        {/if}
       </p>
     </section>
 
@@ -392,7 +397,10 @@
     margin-top: 10px;
   }
   .choice {
-    min-width: 132px;
+    /* Three choices still share a row on a phone; two keep their full width. */
+    flex: 1 1 0;
+    min-width: 96px;
+    max-width: 132px;
   }
   .done {
     display: grid;

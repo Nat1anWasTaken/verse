@@ -1,4 +1,5 @@
 // User settings, kept in localStorage.
+import type { Script } from './lyrics/chinese.ts';
 import { PROVIDERS, type ProviderInfo } from './lyrics/providers.ts';
 
 const KEY = 'verse.settings';
@@ -15,13 +16,25 @@ export interface SettingsData {
   preferred: Timing;
   /** Show translations under the lyrics when the source has them. Display only: lyrics are found the same way. */
   translation: boolean;
-  /** Convert translations from Simplified to Traditional Chinese (Taiwan). Display only, like `translation`. */
-  traditional: boolean;
+  /** Show Chinese translations as sent, or converted to Traditional (Taiwan) or Simplified (Mainland). Display only, like `translation`. */
+  chinese: 'sent' | Script;
 }
 
-/** Readers of Traditional Chinese (Taiwan) get translations converted unless they turn it off. */
-const prefersTraditional = () =>
-  typeof navigator !== 'undefined' && (navigator.languages ?? [navigator.language]).some((l) => /^zh-(tw|hant)\b/i.test(l));
+/** Readers of Chinese get translations in their script unless they choose otherwise: the browser's first Chinese language decides. */
+function preferredChinese(): SettingsData['chinese'] {
+  if (typeof navigator === 'undefined') return 'sent';
+  const zh = (navigator.languages ?? [navigator.language]).find((l) => /^zh\b/i.test(l));
+  if (!zh) return 'sent';
+  if (/^zh-(tw|hant)\b/i.test(zh)) return 'hant';
+  if (/^zh-(cn|sg|hans)\b/i.test(zh)) return 'hans';
+  return 'sent';
+}
+
+/** The saved choice, or the old on/off `traditional` setting it replaced. */
+function savedChinese(saved: Partial<SettingsData> & { traditional?: boolean }): SettingsData['chinese'] | undefined {
+  if (saved.chinese === 'sent' || saved.chinese === 'hant' || saved.chinese === 'hans') return saved.chinese;
+  if (typeof saved.traditional === 'boolean') return saved.traditional ? 'hant' : 'sent';
+}
 
 function defaults(): SettingsData {
   return {
@@ -30,14 +43,14 @@ function defaults(): SettingsData {
     config: {},
     preferred: 'word',
     translation: true,
-    traditional: prefersTraditional(),
+    chinese: preferredChinese(),
   };
 }
 
 function load(): SettingsData {
   const d = defaults();
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<SettingsData> | null;
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as (Partial<SettingsData> & { traditional?: boolean }) | null;
     if (!saved) return d;
     const known = new Set(d.order);
     // Keep the saved order, drop removed providers, append new ones.
@@ -49,7 +62,7 @@ function load(): SettingsData {
       config: saved.config ?? {},
       preferred: saved.preferred ?? d.preferred,
       translation: saved.translation ?? d.translation,
-      traditional: saved.traditional ?? d.traditional,
+      chinese: savedChinese(saved) ?? d.chinese,
     };
   } catch {
     return d;
