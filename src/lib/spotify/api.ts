@@ -5,10 +5,49 @@ const BASE = 'https://api.spotify.com/v1';
 
 export class SpotifyError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Machine-readable `error.reason`, e.g. NO_ACTIVE_DEVICE or QUOTA_EXCEEDED. */
+  reason?: string;
+  /** Seconds to wait before trying again, from the Retry-After header (429). */
+  retryAfter?: number;
+  constructor(status: number, message: string, reason?: string, retryAfter?: number) {
     super(message);
     this.status = status;
+    this.reason = reason;
+    this.retryAfter = retryAfter;
   }
+}
+
+/** The body as JSON; `invalid` when there was a body but it couldn't be read as JSON. */
+async function readJson(res: Response): Promise<{ json: any; invalid: boolean }> {
+  let text: string;
+  try {
+    text = await res.text();
+  } catch {
+    return { json: null, invalid: true };
+  }
+  if (!text) return { json: null, invalid: false };
+  try {
+    return { json: JSON.parse(text), invalid: false };
+  } catch {
+    return { json: null, invalid: true };
+  }
+}
+
+function errorMessage(status: number, reason: string | undefined, message: string | undefined, retryAfter: number | undefined) {
+  switch (reason) {
+    case 'PREMIUM_REQUIRED':
+      return 'Playback control needs Spotify Premium.';
+    case 'NO_ACTIVE_DEVICE':
+      return 'No active device. Start playing on Spotify first.';
+    case 'QUOTA_EXCEEDED':
+      return `This app has used up its Spotify API quota${retryAfter ? `; try again in ${formatWait(retryAfter)}` : ''}.`;
+  }
+  if (status === 429) return 'Spotify is rate limiting; retrying shortly.';
+  return message ?? `Spotify answered ${status}`;
+}
+
+function formatWait(s: number) {
+  return s < 90 ? `${Math.ceil(s)} s` : s < 5400 ? `${Math.ceil(s / 60)} min` : `${Math.ceil(s / 3600)} h`;
 }
 
 async function call<T = unknown>(path: string, init: RequestInit = {}, retried = false): Promise<T | null> {
@@ -17,18 +56,16 @@ async function call<T = unknown>(path: string, init: RequestInit = {}, retried =
     headers: { Authorization: `Bearer ${await accessToken(retried)}`, ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
   });
   if (res.status === 401 && !retried) return call(path, init, true);
-  if (res.status === 204 || res.status === 202) return null;
-  const text = await res.text();
-  const json = text ? JSON.parse(text) : null;
+  // The player commands are documented to answer 204 with no body, but they
+  // also answer 200 or 202, sometimes with a body that isn't JSON. Any 2xx
+  // means the command was accepted, so only parse what is actually JSON.
+  const { json, invalid } = res.status === 204 ? { json: null, invalid: false } : await readJson(res);
+  // A read (GET) needs its answer: an unreadable one is not "nothing playing".
+  if (res.ok && invalid && (init.method ?? 'GET') === 'GET') throw new SpotifyError(res.status, `Spotify sent an unreadable answer (${res.status})`);
   if (!res.ok) {
-    const reason = json?.error?.reason;
-    const message =
-      reason === 'PREMIUM_REQUIRED'
-        ? 'Playback control needs Spotify Premium.'
-        : reason === 'NO_ACTIVE_DEVICE'
-          ? 'No active device. Start playing on Spotify first.'
-          : (json?.error?.message ?? `Spotify answered ${res.status}`);
-    throw new SpotifyError(res.status, message);
+    const retryAfter = Number(res.headers.get('retry-after')) || undefined;
+    const reason: string | undefined = json?.error?.reason;
+    throw new SpotifyError(res.status, errorMessage(res.status, reason, json?.error?.message, retryAfter), reason, retryAfter);
   }
   return json as T;
 }
@@ -70,7 +107,7 @@ export interface PlaybackState {
 }
 
 export const getPlayback = () => call<PlaybackState>('/me/player');
-export const getMe = () => call<{ id: string; display_name: string; product?: string }>('/me');
+export const getMe = () => call<{ id: string; display_name: string }>('/me');
 export const getDevices = () => call<{ devices: Device[] }>('/me/player/devices');
 export const play = (deviceId?: string) => call(`/me/player/play${deviceId ? `?device_id=${deviceId}` : ''}`, { method: 'PUT' });
 export const pause = () => call('/me/player/pause', { method: 'PUT' });
