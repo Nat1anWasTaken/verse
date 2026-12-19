@@ -4,6 +4,8 @@
   import type { Track } from '../lib/lyrics/types.ts';
   import type { Player } from '../lib/spotify/player.svelte.ts';
   import { untrack } from 'svelte';
+  import { fade, rise } from '../lib/motion.ts';
+  import Icon from './Icon.svelte';
 
   let { player, controller, track }: { player: Player; controller: LyricsController; track: Track } = $props();
 
@@ -49,7 +51,7 @@
     <am-lyrics bind:this={el} class="am"></am-lyrics>
   {/key}
 {:else if result?.status === 'plain'}
-  <div class="plain">
+  <div class="plain" in:rise={{ y: 16 }}>
     <p class="badge">Not synced · {nameOf(result.source)}</p>
     {#each (result.text ?? '').split('\n') as line, i (i)}
       <p class:gap={!line.trim()}>{line}</p>
@@ -58,14 +60,14 @@
 {:else}
   <div class="status" aria-live="polite">
     {#if controller.phase === 'loading'}
-      <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="dots" aria-hidden="true" in:fade={{ duration: 400 }}><span></span><span></span><span></span></div>
       <p class="sr-only">Looking for lyrics</p>
     {:else if result?.status === 'instrumental'}
-      <p class="big">♪</p>
-      <p>Instrumental</p>
+      <div class="note" in:rise><Icon name="note" size={44} weight={1.6} /></div>
+      <p in:rise={{ delay: 50 }}>Instrumental</p>
     {:else if controller.phase === 'done'}
-      <p>No lyrics found</p>
-      <button onclick={() => controller.retry(track)}>Search again</button>
+      <p in:rise>No lyrics found</p>
+      <button class="glass-pill press" in:rise={{ delay: 60 }} onclick={() => controller.retry(track)}>Search Again</button>
     {/if}
   </div>
 {/if}
@@ -106,7 +108,7 @@
   .plain .badge {
     font-size: 13px;
     font-weight: 600;
-    color: var(--fg-3);
+    color: rgb(255 255 255 / 0.45);
     letter-spacing: 0.02em;
     text-transform: uppercase;
     margin-bottom: 1.2em;
@@ -120,7 +122,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    color: var(--fg-2);
+    color: rgb(255 255 255 / 0.6);
     mix-blend-mode: plus-lighter;
     text-align: center;
   }
@@ -129,16 +131,12 @@
     font-size: 18px;
     font-weight: 600;
   }
-  .status .big {
-    font-size: 48px;
+  .status .note {
+    margin-bottom: 6px;
+    opacity: 0.8;
   }
   .status button {
-    margin-top: 10px;
-    padding: 8px 16px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--glass);
-    cursor: pointer;
+    margin-top: 12px;
   }
   .dots {
     display: flex;

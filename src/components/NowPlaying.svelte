@@ -7,7 +7,10 @@
   import Lyrics from './Lyrics.svelte';
   import Settings from './Settings.svelte';
   import SourceMenu from './SourceMenu.svelte';
-  import Icon from './Icon.svelte';
+  import Icon, { type IconName } from './Icon.svelte';
+  import Marquee from './ui/Marquee.svelte';
+  import Spinner from './ui/Spinner.svelte';
+  import { rise } from '../lib/motion.ts';
 
   let { onlogout, player: given }: { onlogout: () => void; player?: Player } = $props();
 
@@ -16,6 +19,16 @@
   let settingsOpen = $state(false);
   let sourceOpen = $state(false);
   let devices = $state<Device[] | null>(null);
+  let sourceButton = $state<HTMLElement>();
+
+  function deviceIcon(type: string): IconName {
+    const t = type.toLowerCase();
+    if (t === 'computer') return 'computer';
+    if (t === 'smartphone') return 'phone';
+    if (t === 'tablet') return 'tablet';
+    if (t === 'tv' || t === 'castvideo' || t === 'stb') return 'tv';
+    return 'speaker';
+  }
 
   const np = $derived(player.nowPlaying);
   const artists = $derived(np?.track.artists.join(', ') ?? '');
@@ -60,25 +73,35 @@
 
 <svelte:window onkeydown={onKey} />
 
-<am-lyrics-background class="bg" src={np?.coverUrl ?? '/icons/backdrop.png'}>
+<am-lyrics-background class="bg sheet-host" src={np?.coverUrl ?? '/icons/backdrop.png'}>
   {#if np}
     <div class="screen">
-      <div class="art">
+      <div class="art" class:paused={!player.anchor.playing}>
         <am-cover src={np.coverUrl} alt={np.albumName} loading="eager" crossorigin="anonymous"></am-cover>
       </div>
 
       <header class="meta">
         <am-cover class="thumb" src={np.coverSmallUrl ?? np.coverUrl} alt={np.albumName} loading="eager"></am-cover>
-        <div class="titles">
-          <h1 title={np.track.title}>{np.track.title}</h1>
-          <p title={artists}>{artists}</p>
-        </div>
+        {#key np.key}
+          <div class="titles" in:rise={{ y: 6 }}>
+            <h1><Marquee text={np.track.title} /></h1>
+            <p><Marquee text={artists} /></p>
+          </div>
+        {/key}
         <div class="actions">
-          <button class="round" aria-label="Lyrics source" title="Lyrics source" onclick={() => (sourceOpen = !sourceOpen)}>
-            <Icon name="quote" />
+          <button
+            class="glass-button press"
+            bind:this={sourceButton}
+            aria-label="Lyrics source"
+            aria-haspopup="menu"
+            aria-expanded={sourceOpen}
+            title="Lyrics source"
+            onclick={() => (sourceOpen = !sourceOpen)}
+          >
+            <Icon name="quote" size={17} weight={1.9} />
           </button>
-          <button class="round" aria-label="Settings" title="Settings" onclick={() => (settingsOpen = true)}>
-            <Icon name="more" />
+          <button class="glass-button press" aria-label="Settings" title="Settings" onclick={() => (settingsOpen = true)}>
+            <Icon name="more" size={17} />
           </button>
         </div>
       </header>
@@ -89,36 +112,45 @@
 
       <footer class="controls">
         <Controls {player} />
-        {#if player.error}<p class="error" role="status">{player.error}</p>{/if}
+        {#if player.error}<p class="error" role="status" transition:rise={{ y: -6 }}>{player.error}</p>{/if}
       </footer>
 
       {#if sourceOpen}
-        <SourceMenu controller={lyrics} track={np.track} onclose={() => (sourceOpen = false)} />
+        <SourceMenu controller={lyrics} track={np.track} anchor={sourceButton} onclose={() => (sourceOpen = false)} />
       {/if}
     </div>
   {:else}
     <div class="empty">
       {#if player.loaded}
-        <Icon name="note" size={44} />
-        <h1>Nothing playing</h1>
-        <p>Start something on Spotify, on any device.</p>
+        <div class="placeholder" in:rise={{ y: 16 }}><Icon name="note" size={56} weight={1.6} /></div>
+        <h1 in:rise={{ delay: 60 }}>Not Playing</h1>
+        <p in:rise={{ delay: 100 }}>Start something on Spotify, on any device{devices?.length ? ', or choose one here' : ''}.</p>
         {#if devices?.length}
-          <ul class="devices">
-            {#each devices as d (d.id)}
-              <li>
-                <button disabled={!d.id} onclick={() => d.id && player.transfer(d.id)}>
-                  <Icon name="speaker" />
-                  <span>{d.name}</span>
-                  <small>{d.is_active ? 'Active' : d.type}</small>
-                </button>
-              </li>
-            {/each}
-          </ul>
+          <div class="devices" in:rise={{ delay: 150 }}>
+            <h2>Play On</h2>
+            <ul>
+              {#each devices as d (d.id ?? d.name)}
+                <li>
+                  <button disabled={!d.id} onclick={() => d.id && player.transfer(d.id)}>
+                    <span class="device-icon"><Icon name={deviceIcon(d.type)} size={20} weight={1.8} /></span>
+                    <span class="device-name">
+                      <span>{d.name}</span>
+                      <small>{d.is_active ? 'Active' : d.type}</small>
+                    </span>
+                    {#if d.is_active}<span class="active"><Icon name="check" size={16} weight={2.6} /></span>{/if}
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          </div>
         {/if}
-        {#if player.error}<p class="error">{player.error}</p>{/if}
-        <button class="link" onclick={() => (settingsOpen = true)}>Settings</button>
+        {#if player.error}<p class="error" transition:rise>{player.error}</p>{/if}
+        <button class="glass-pill press settings-link" in:rise={{ delay: 200 }} onclick={() => (settingsOpen = true)}>Settings</button>
       {:else}
-        <p>Connecting to Spotify…</p>
+        <div class="connecting" in:rise>
+          <Spinner size={22} />
+          <p>Connecting to Spotify…</p>
+        </div>
       {/if}
     </div>
   {/if}
@@ -176,39 +208,23 @@
   }
   h1 {
     margin: 0;
+    font-family: var(--font-display);
     font-size: 17px;
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
   }
   .titles p {
-    margin: 2px 0 0;
-    font-size: 15px;
-    color: var(--fg-2);
+    margin: 1px 0 0;
+    font-size: 17px;
+    line-height: 1.25;
+    color: rgb(255 255 255 / 0.6);
     mix-blend-mode: plus-lighter;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .actions {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     flex: none;
-  }
-  .round {
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    background: var(--glass);
-    cursor: pointer;
-    mix-blend-mode: plus-lighter;
-  }
-  .round:hover {
-    background: var(--glass-strong);
   }
 
   .lyrics {
@@ -223,9 +239,15 @@
   }
 
   .error {
-    margin: 6px 0 0;
+    margin: 8px auto 0;
+    width: fit-content;
+    max-width: 100%;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.25);
     text-align: center;
     font-size: 13px;
+    line-height: 1.35;
     color: #ffb4a8;
   }
 
@@ -243,9 +265,21 @@
       display: block;
       justify-self: center;
     }
+    /* Paused, the artwork sinks back, as on the phone; playing, it springs forward. */
     .art am-cover {
       --am-cover-size: var(--art);
-      box-shadow: 0 30px 80px rgb(0 0 0 / 0.35);
+      display: block;
+      box-shadow: 0 30px 80px rgb(0 0 0 / 0.38);
+      transition:
+        transform var(--spring-bouncy-ms) var(--spring-bouncy),
+        box-shadow var(--spring-bouncy-ms) ease;
+    }
+    .art.paused am-cover {
+      transform: scale(0.8);
+      box-shadow: 0 14px 34px rgb(0 0 0 / 0.22);
+      transition:
+        transform var(--spring-smooth-ms) var(--spring-smooth),
+        box-shadow var(--spring-smooth-ms) ease;
     }
     .meta,
     .controls {
@@ -263,7 +297,14 @@
       font-size: 20px;
     }
     .titles p {
-      font-size: 18px;
+      font-size: 20px;
+    }
+    .actions {
+      gap: 12px;
+    }
+    .glass-button {
+      width: 32px;
+      height: 32px;
     }
     .controls {
       padding-top: 8px;
@@ -274,58 +315,131 @@
     }
   }
 
+  /* Nothing playing. */
   .empty {
     height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 24px;
+    gap: 6px;
+    padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
     text-align: center;
-    color: var(--fg-2);
+  }
+  .placeholder {
+    width: 132px;
+    height: 132px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 14px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.06));
+    color: rgb(255 255 255 / 0.55);
+    mix-blend-mode: plus-lighter;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.25);
   }
   .empty h1 {
-    color: var(--fg);
-    font-size: 24px;
-    margin-top: 8px;
+    font-size: 22px;
+    font-weight: 700;
   }
-  .empty p {
+  .empty > p {
     margin: 0;
+    max-width: 320px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: rgb(255 255 255 / 0.6);
+    mix-blend-mode: plus-lighter;
   }
   .devices {
-    list-style: none;
-    padding: 0;
-    margin: 16px 0 0;
-    display: grid;
-    gap: 8px;
     width: min(360px, 100%);
+    margin-top: 22px;
+    text-align: left;
+  }
+  .devices h2 {
+    margin: 0 0 7px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: rgb(255 255 255 / 0.5);
+    mix-blend-mode: plus-lighter;
+  }
+  .devices ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 0.1);
+    mix-blend-mode: plus-lighter;
+  }
+  .devices li + li {
+    box-shadow: 0 -0.5px 0 rgb(255 255 255 / 0.12);
   }
   .devices button {
     width: 100%;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px;
+    min-height: 56px;
+    padding: 8px 16px 8px 12px;
     border: 0;
-    border-radius: var(--radius);
-    background: var(--glass);
-    cursor: pointer;
+    background: transparent;
     text-align: left;
-  }
-  .devices span {
-    flex: 1;
-    color: var(--fg);
-  }
-  .devices small {
-    color: var(--fg-3);
-  }
-  .link {
-    margin-top: 16px;
-    border: 0;
-    background: none;
-    color: var(--fg-2);
-    text-decoration: underline;
     cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  .devices button:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+  .devices button:active:not(:disabled) {
+    background: rgb(255 255 255 / 0.14);
+    transition-duration: 0s;
+  }
+  .devices button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .device-icon {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.14);
+  }
+  .device-name {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+  }
+  .device-name span {
+    font-size: 17px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .device-name small {
+    font-size: 13px;
+    color: rgb(255 255 255 / 0.55);
+  }
+  .active {
+    display: grid;
+  }
+  .settings-link {
+    margin-top: 22px;
+  }
+  .connecting {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    color: rgb(255 255 255 / 0.7);
+    mix-blend-mode: plus-lighter;
+  }
+  .connecting p {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
   }
 </style>
