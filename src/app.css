@@ -60,11 +60,7 @@ body {
   overscroll-behavior: none;
 }
 
-/* A Home Screen app on iOS is laid out shorter than the screen, and the band
-   left below it shows only this colour, which lib/edge-color.ts sets to the
-   moving background's. It follows the background's 1 s crossfade. */
 html {
-  transition: background-color 1s ease;
   /* No pinch or double-tap zoom: the screen is laid out to fit, like an app.
      Panning stays, so the panels still scroll. (iOS ignores user-scalable=no
      in the viewport meta; main.ts also cancels Safari's gesture events.) */
@@ -73,6 +69,18 @@ html {
 
 #app {
   height: 100dvh;
+}
+
+/* The band iOS leaves below a Home Screen app (see main.ts): the background
+   reaches down into it and pads its content back out, so only the moving
+   artwork fills the band. The root mustn't clip at the viewport for that. */
+:root[data-viewport-gap],
+:root[data-viewport-gap] body {
+  overflow: visible;
+}
+:root[data-viewport-gap] am-lyrics-background.bg {
+  bottom: calc(-1 * var(--viewport-gap));
+  padding-bottom: var(--viewport-gap);
 }
 
 button {

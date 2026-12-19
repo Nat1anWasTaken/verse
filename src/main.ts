@@ -27,6 +27,31 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
   addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }
 
+// A Home Screen app on iOS, opened from an icon added with black-translucent,
+// is laid out shorter than the screen by the status bar's height, leaving a
+// black band at the bottom (https://bugs.webkit.org/show_bug.cgi?id=313800).
+// The shortfall goes in --viewport-gap, and app.css grows the background into
+// it while the layout stays where it is. (`navigator.standalone` is iOS only.)
+if ((navigator as Navigator & { standalone?: boolean }).standalone) {
+  const root = document.documentElement;
+  const measure = () => {
+    const long = Math.max(screen.width, screen.height);
+    const short = Math.min(screen.width, screen.height);
+    const gap = Math.round((innerWidth > innerHeight ? short : long) - innerHeight);
+    // A status bar's worth; anything else (a keyboard) isn't this.
+    if (gap > 0 && gap <= 100) {
+      root.style.setProperty('--viewport-gap', `${gap}px`);
+      root.dataset.viewportGap = '';
+    } else {
+      root.style.removeProperty('--viewport-gap');
+      delete root.dataset.viewportGap;
+    }
+  };
+  measure();
+  addEventListener('resize', measure);
+  addEventListener('orientationchange', () => setTimeout(measure, 300));
+}
+
 mount(App, { target: document.getElementById('app')! });
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
