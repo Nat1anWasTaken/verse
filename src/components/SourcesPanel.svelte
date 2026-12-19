@@ -4,7 +4,7 @@
   import { PROVIDERS } from '../lib/lyrics/providers.ts';
   import type { Result, Status, Track } from '../lib/lyrics/types.ts';
   import { panelIn, panelOut, rise } from '../lib/motion.ts';
-  import { hasTranslation } from '../lib/lyrics/traditional.ts';
+  import { hasTranslation } from '../lib/lyrics/chinese.ts';
   import { settings } from '../lib/settings.svelte.ts';
   import Icon from './Icon.svelte';
 
