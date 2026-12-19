@@ -1,18 +1,55 @@
 :root {
   color-scheme: dark;
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro', 'PingFang TC', 'PingFang SC', 'Hiragino Sans', 'Noto Sans', 'Noto Sans TC',
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', 'PingFang TC', 'PingFang SC', 'Hiragino Sans', 'Noto Sans', 'Noto Sans TC',
     'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR', system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', var(--font);
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+
+  /* iOS dark-mode system colours. */
   --fg: #fff;
-  --fg-2: rgb(255 255 255 / 0.6);
-  --fg-3: rgb(255 255 255 / 0.38);
-  --glass: rgb(255 255 255 / 0.1);
-  --glass-strong: rgb(255 255 255 / 0.16);
-  --radius: 14px;
+  --fg-2: rgb(235 235 245 / 0.6);
+  --fg-3: rgb(235 235 245 / 0.3);
+  --fg-4: rgb(235 235 245 / 0.16);
+  --separator: rgb(84 84 88 / 0.6);
+  --fill: rgb(120 120 128 / 0.36);
+  --fill-2: rgb(120 120 128 / 0.32);
+  --fill-3: rgb(118 118 128 / 0.24);
+  --fill-4: rgb(116 116 128 / 0.18);
+  --grouped: #1c1c1e;
+  --grouped-2: #2c2c2e;
+  --grouped-3: #3a3a3c;
+  --green: #30d158;
+  --red: #ff453a;
+  --orange: #ff9f0a;
+  --blue: #0a84ff;
+  /* Apple Music's tint. */
+  --accent: #fc3c44;
+
+  /* Over the album-art background: translucent white, added with plus-lighter. */
+  --glass: rgb(255 255 255 / 0.14);
+  --glass-strong: rgb(255 255 255 / 0.24);
+
+  /* Menus and popovers (iOS "thick material", dark). */
+  --material: rgb(37 37 37 / 0.68);
+  --material-blur: blur(40px) saturate(1.8);
+
+  --radius: 12px;
+  --radius-lg: 22px;
+
+  /* Fallbacks; main.ts replaces these with real springs (see lib/motion.ts). */
+  --spring-smooth: cubic-bezier(0.25, 1, 0.5, 1);
+  --spring-smooth-ms: 420ms;
+  --spring-bouncy: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --spring-bouncy-ms: 560ms;
+  --spring-sheet: cubic-bezier(0.2, 1, 0.3, 1);
+  --spring-sheet-ms: 520ms;
+
   font-family: var(--font);
   color: var(--fg);
-  background: #111;
+  background: #000;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
 }
 
 * {
@@ -42,7 +79,7 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid rgb(255 255 255 / 0.7);
+  outline: 2px solid rgb(255 255 255 / 0.75);
   outline-offset: 2px;
 }
 
@@ -53,4 +90,90 @@ select {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ── Pressable things ──────────────────────────────────────────────────────
+   Shrink while held, spring back on release, as UIKit buttons do. */
+.press {
+  transition:
+    transform var(--spring-bouncy-ms) var(--spring-bouncy),
+    background-color 0.25s ease,
+    opacity 0.25s ease;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.9);
+  transition-duration: 0.12s, 0.12s, 0.12s;
+  transition-timing-function: ease-out;
+}
+
+/* The round, translucent buttons beside the song title. */
+.glass-button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  color: #fff;
+  cursor: pointer;
+  mix-blend-mode: plus-lighter;
+}
+.glass-button:hover {
+  background: var(--glass-strong);
+}
+.glass-button:active:not(:disabled) {
+  background: rgb(255 255 255 / 0.32);
+  transform: scale(0.86);
+}
+.glass-button[aria-expanded='true'] {
+  background: rgb(255 255 255 / 0.3);
+}
+
+/* A capsule over the album art ("Search again"). */
+.glass-pill {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  mix-blend-mode: plus-lighter;
+}
+.glass-pill:hover {
+  background: var(--glass-strong);
+}
+
+/* ── Presenting a sheet ────────────────────────────────────────────────────
+   On phones the screen behind a sheet sinks back, as on iOS. */
+.sheet-host {
+  transform-origin: 50% 100%;
+  transition:
+    transform var(--spring-sheet-ms) var(--spring-sheet),
+    border-radius var(--spring-sheet-ms) var(--spring-sheet),
+    filter 0.35s ease;
+}
+@media (max-width: 600px) {
+  :root[data-sheet='open'] .sheet-host {
+    transform: translateY(calc(env(safe-area-inset-top) + 10px)) scale(0.92);
+    border-radius: 14px;
+    overflow: hidden;
+    filter: brightness(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
