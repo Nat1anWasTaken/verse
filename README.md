@@ -34,13 +34,13 @@ npm run deploy          # build + wrangler deploy (asks you to log in the first 
 npm run preview:worker  # the same Worker locally, at http://127.0.0.1:8787
 ```
 
-**Automatic deploys:** `.github/workflows/ci.yml` type-checks, tests and builds every pull request and push. On `main` it also deploys. It needs the following, under the repository's Settings → Secrets and variables → Actions:
+**Automatic deploys:** `.github/workflows/ci.yml` checks formatting, type-checks, tests and builds every pull request and push. On `main` it also deploys. It needs the following, under the repository's Settings → Secrets and variables → Actions:
 
-| Name | Kind | Value |
-| --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | secret | A Cloudflare API token from the "Edit Cloudflare Workers" template |
-| `CLOUDFLARE_ACCOUNT_ID` | secret | Your account ID (Workers & Pages overview, right side) |
-| `SPOTIFY_CLIENT_ID` | variable | Optional. Built into the app; otherwise users type it at login |
+| Name                    | Kind     | Value                                                              |
+| ----------------------- | -------- | ------------------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`  | secret   | A Cloudflare API token from the "Edit Cloudflare Workers" template |
+| `CLOUDFLARE_ACCOUNT_ID` | secret   | Your account ID (Workers & Pages overview, right side)             |
+| `SPOTIFY_CLIENT_ID`     | variable | Optional. Built into the app; otherwise users type it at login     |
 
 After the first deploy, add `https://verse.<your-subdomain>.workers.dev/` (or your custom domain) as a Redirect URI in the Spotify app.
 
@@ -59,17 +59,17 @@ Most lyric services send no CORS headers, and some need headers a web page may n
 
 Sources are tried in the order set in **Settings**, which also lets you turn sources off. The first strong match with word timing wins; set "any synced" to stop at line timing instead. All sources are searched at once, but results are accepted in your order. **Choose a source** (the quote button) to pick one for a single song.
 
-| Source | Timing | Translations | Needs |
-| --- | --- | --- | --- |
-| Lyricify server | word / line | | Spotify tracks only. May refuse clients other than Lyricify. |
-| Apple Music | word (TTML, duets, background vocals) | when the TTML has them | Your `media-user-token` cookie from music.apple.com |
-| QQ Music | word (QRC) | Chinese | nothing |
-| NetEase Cloud Music | word (YRC) / line | Chinese | nothing |
-| KuGou Music | word (KRC) | Chinese, when it has one | nothing |
-| Musixmatch | word (RichSync) / line / plain | | nothing (anonymous token). Often blocks cloud and server IPs. |
-| Spotify | word / line | | Your `sp_dc` cookie from open.spotify.com |
-| LRCLIB | line | | nothing. Works without the proxy. |
-| Soda Music | ? | | Off by default. Only answers from mainland China. |
+| Source              | Timing                                | Translations             | Needs                                                         |
+| ------------------- | ------------------------------------- | ------------------------ | ------------------------------------------------------------- |
+| Lyricify server     | word / line                           |                          | Spotify tracks only. May refuse clients other than Lyricify.  |
+| Apple Music         | word (TTML, duets, background vocals) | when the TTML has them   | Your `media-user-token` cookie from music.apple.com           |
+| QQ Music            | word (QRC)                            | Chinese                  | nothing                                                       |
+| NetEase Cloud Music | word (YRC) / line                     | Chinese                  | nothing                                                       |
+| KuGou Music         | word (KRC)                            | Chinese, when it has one | nothing                                                       |
+| Musixmatch          | word (RichSync) / line / plain        |                          | nothing (anonymous token). Often blocks cloud and server IPs. |
+| Spotify             | word / line                           |                          | Your `sp_dc` cookie from open.spotify.com                     |
+| LRCLIB              | line                                  |                          | nothing. Works without the proxy.                             |
+| Soda Music          | ?                                     |                          | Off by default. Only answers from mainland China.             |
 
 Tokens and cookies are kept in your browser's localStorage and sent only to their own service, through your proxy.
 
@@ -83,8 +83,8 @@ The selection follows Lyricify Mobile 1.6.2. For each source:
 
 1. Use an ID the track already carries, if that's enough: Spotify ID or ISRC.
 2. Otherwise search with title, artists and album, then rank the hits with Lyricify's matcher (title, artists, album and duration, with Traditional/Simplified Chinese folded together).
-3. Fetch up to three distinct candidates that match at least *Medium*.
-4. Return a *High* match that has the preferred timing; otherwise keep the best fallback. A correct recording with line timing beats a wrong one with word timing.
+3. Fetch up to three distinct candidates that match at least _Medium_.
+4. Return a _High_ match that has the preferred timing; otherwise keep the best fallback. A correct recording with line timing beats a wrong one with word timing.
 
 Credit lines (`作词 : …`) and "Title - Artist" header lines are removed. Spotify's release suffixes ("- Remastered 2011") are stripped before searching.
 
@@ -95,6 +95,7 @@ Credit lines (`作词 : …`) and "Title - Artist" header lines are removed. Spo
    - `search(track, ctx)` (ranked hits) and `fetch(hit, track, ctx)` otherwise.
 
    Return a `Result` built with `fromData(...)` from a parsed `LyricsData`, or with raw TTML/LRC. Throw `ProviderError` for auth, rate-limit or availability failures. Add `settings` fields if it needs a token; they appear in Settings automatically.
+
 2. Add its hosts to `ALLOWED` in `server/proxy.js`.
 
 ## Code map
@@ -114,7 +115,7 @@ src/lib/motion.ts               spring easings (SwiftUI's duration + bounce) for
 public/sw.js                    service worker
 ```
 
-`npm test` runs the parser and matcher tests (real QQ/KuGou/NetEase samples in `test/fixtures/`). `npm run check` type-checks.
+`npm test` runs the parser and matcher tests (real QQ/KuGou/NetEase samples in `test/fixtures/`). `npm run check` type-checks. `npm run format` formats everything with Prettier; CI fails on unformatted files (`npm run format:check`).
 
 ## Credits
 
