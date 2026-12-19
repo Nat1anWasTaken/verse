@@ -25,14 +25,31 @@ npm run dev        # http://127.0.0.1:5173, with the proxy at /api/proxy
 
 Controlling playback needs Spotify Premium. Reading what's playing works on any account.
 
-### Production
+### Deploy to Cloudflare Workers (recommended)
+
+One Worker serves the built app as static assets and runs `server/proxy.js` at `/api/proxy` (`server/worker.js`, `wrangler.jsonc`). Only `/api/*` runs the script; every other request is a static file, with SPA fallback to `index.html`.
 
 ```bash
-npm run build
-npm start          # serves dist/ and /api/proxy on PORT (default 8080)
+npm run deploy          # build + wrangler deploy (asks you to log in the first time)
+npm run preview:worker  # the same Worker locally, at http://127.0.0.1:8787
 ```
 
-Or host `dist/` on any static host and run the proxy elsewhere: `server/proxy.js` has a `fetch` default export, so it deploys as-is to Cloudflare Workers, Deno Deploy or Bun. Then build with `VITE_PROXY_URL=https://your-proxy/`, and run the proxy with `VERSE_ALLOWED_ORIGINS=https://your-app` so your page may call it. Without any proxy, only LRCLIB works.
+**Automatic deploys:** `.github/workflows/ci.yml` type-checks, tests and builds every pull request and push. On `main` it also deploys. It needs the following, under the repository's Settings → Secrets and variables → Actions:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | secret | A Cloudflare API token from the "Edit Cloudflare Workers" template |
+| `CLOUDFLARE_ACCOUNT_ID` | secret | Your account ID (Workers & Pages overview, right side) |
+| `SPOTIFY_CLIENT_ID` | variable | Optional. Built into the app; otherwise users type it at login |
+
+After the first deploy, add `https://verse.<your-subdomain>.workers.dev/` (or your custom domain) as a Redirect URI in the Spotify app.
+
+### Other hosts
+
+- **Any Node host:** `npm run build && npm start` serves `dist/` and `/api/proxy` on `PORT` (default 8080).
+- **Static host plus a separate proxy:** host `dist/` anywhere, and deploy `server/proxy.js` (its default export is a `fetch` handler) to Workers, Deno Deploy or Bun. Build with `VITE_PROXY_URL=https://your-proxy/api/proxy`, and set `VERSE_ALLOWED_ORIGINS=https://your-app` on the proxy.
+
+Without any proxy, only LRCLIB works.
 
 ### Why a proxy?
 
@@ -81,6 +98,7 @@ Credit lines (`作词 : …`) and "Title - Artist" header lines are removed. Spo
 ```
 server/proxy.js                 the lyrics proxy (web-standard Request → Response)
 server/index.js                 zero-dependency production server (dist/ + proxy)
+server/worker.js                Cloudflare Worker entry (static assets + proxy)
 src/lib/spotify/                PKCE login, Web API calls, the polled player state, ?demo
 src/lib/lyrics/providers.ts     the source registry
 src/lib/lyrics/resolve.ts       ordering, candidates, fallbacks

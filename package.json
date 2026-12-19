@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "start": "node server/index.js",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "node --test \"test/**/*.test.ts\""
+    "test": "node --test \"test/**/*.test.ts\"",
+    "deploy": "npm run build && npx wrangler@4 deploy",
+    "preview:worker": "npm run build && npx wrangler@4 dev"
   },
   "dependencies": {
     "synced-lyrics": "^2.0.0"
