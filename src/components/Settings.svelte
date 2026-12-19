@@ -183,6 +183,43 @@
     </section>
 
     <section class="group" in:rise={{ delay: 340 }}>
+      <h2 class="panel-title">Translations</h2>
+      <div class="choices" role="radiogroup" aria-label="Translations">
+        {#each [{ v: true, label: 'Show' }, { v: false, label: 'Hide' }] as const as o (o.label)}
+          <button
+            class="capsule choice press"
+            role="radio"
+            aria-checked={settings.data.translation === o.v}
+            onclick={() => {
+              settings.data.translation = o.v;
+              settings.save();
+            }}>{o.label}</button
+          >
+        {/each}
+      </div>
+      <p class="panel-note">Shown under each line when the source has them: QQ Music, NetEase Cloud Music and KuGou Music translate into Simplified Chinese.</p>
+      <div class="choices" role="radiogroup" aria-label="Chinese translations">
+        {#each [{ v: false, label: 'As Sent' }, { v: true, label: '繁體中文' }] as const as o (o.label)}
+          <button
+            class="capsule choice press"
+            role="radio"
+            aria-checked={settings.data.traditional === o.v}
+            disabled={!settings.data.translation}
+            onclick={() => {
+              settings.data.traditional = o.v;
+              settings.save();
+            }}>{o.label}</button
+          >
+        {/each}
+      </div>
+      <p class="panel-note">
+        {settings.data.traditional
+          ? 'Chinese translations are converted to Traditional Chinese with Taiwan’s usual words (视频 → 影片). The dictionary (about 400 kB) loads the first time it’s needed.'
+          : 'Chinese translations are shown as the source sends them, usually in Simplified Chinese.'}
+      </p>
+    </section>
+
+    <section class="group" in:rise={{ delay: 380 }}>
       <h2 class="panel-title">Lyrics Cache</h2>
       <div class="buttons">
         <button class="capsule press" onclick={clear} disabled={cleared}>
@@ -193,7 +230,7 @@
       <p class="panel-note">Tokens and cookies are stored only in this browser and sent only to their own service, through your lyrics proxy.</p>
     </section>
 
-    <section class="group" in:rise={{ delay: 380 }}>
+    <section class="group" in:rise={{ delay: 420 }}>
       <h2 class="panel-title">Spotify</h2>
       {#if !fromEnv}
         <label class="field">

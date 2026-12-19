@@ -9,6 +9,7 @@
 // `server/proxy.js`). Implement `lookup` if the track's own IDs are enough,
 // and/or `search` + `fetch`.
 import { toSyncedLyrics } from './convert.ts';
+import { withTranslations } from './translations.ts';
 import type { LyricsData, SearchResult, TrackMultiArtistMetadata } from './lyricify/models/index.ts';
 import { MatchType } from './lyricify/models/index.ts';
 import * as parseHelper from './lyricify/helpers/parse.ts';
@@ -118,7 +119,7 @@ const appleMusic: ProviderInfo = {
   async fetch(c, track, ctx) {
     const ttml = await appleMusicApi.getLyrics(ctx, c.id);
     if (!ttml) return { source: 'applemusic', id: c.id, status: 'unavailable', message: 'no timed lyrics in this storefront' };
-    // <am-lyrics> reads Apple's TTML itself (agents, background vocals, transliterations).
+    // <am-lyrics> reads Apple's TTML itself (agents, background vocals, transliterations, translations).
     const word = /itunes:timing="Word"/i.test(ttml) || /<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?<span\b[^>]*\bbegin=/.test(ttml);
     return { source: 'applemusic', id: c.id, status: word ? 'word' : 'line', lyrics: ttml };
   },
@@ -127,26 +128,28 @@ const appleMusic: ProviderInfo = {
 const qqMusic: ProviderInfo = {
   id: 'qqmusic',
   name: 'QQ Music',
-  description: 'QQ 音樂. Word-synced QRC, with a line-synced fallback. No account needed.',
+  description: 'QQ 音樂. Word-synced QRC, with a line-synced fallback, and Chinese translations. No account needed.',
   timing: 'word',
   search: searchWith(SEARCHER_BY_NAME.QQMusic),
   async fetch(c, track, ctx) {
     const mid = (c.data as { mid?: string } | undefined)?.mid;
     const qrc = await qqMusicApi.getLyricsAsync(ctx, c.id).catch(() => null);
     const attempts: (() => LyricsData | null)[] = [];
-    if (nonEmpty(qrc?.lyrics)) attempts.push(() => (qrc!.lyrics.includes('(') ? qrcParser.parse(qrc!.lyrics) : lrcParser.parse(qrc!.lyrics)));
+    // The translation is an LRC timed like the lyrics' lines.
+    if (nonEmpty(qrc?.lyrics))
+      attempts.push(() => withTranslations(qrc!.lyrics.includes('(') ? qrcParser.parse(qrc!.lyrics) : lrcParser.parse(qrc!.lyrics), qrc!.trans));
     const first = firstUsable('qqmusic', c.id, track, attempts);
     if (first.status === 'word' || first.status === 'line' || !mid) return first;
     // Line fallback: fcg_query_lyric_new (base64 LRC).
     const lrc = await qqMusicApi.getLyric(ctx, mid);
-    return firstUsable('qqmusic', c.id, track, nonEmpty(lrc?.lyric) ? [() => lrcParser.parse(lrc!.lyric!)] : []);
+    return firstUsable('qqmusic', c.id, track, nonEmpty(lrc?.lyric) ? [() => withTranslations(lrcParser.parse(lrc!.lyric!), lrc!.trans)] : []);
   },
 };
 
 const netease: ProviderInfo = {
   id: 'netease',
   name: 'NetEase Cloud Music',
-  description: '網易雲音樂. Word-synced YRC when available, otherwise LRC. No account needed.',
+  description: '網易雲音樂. Word-synced YRC when available, otherwise LRC, and Chinese translations. No account needed.',
   timing: 'word',
   search: searchWith(SEARCHER_BY_NAME.Netease),
   async fetch(c, track, ctx) {
@@ -155,8 +158,9 @@ const netease: ProviderInfo = {
     if (r.pureMusic) return { source: 'netease', id: c.id, status: 'instrumental' };
     if (r.nolyric || r.uncollected) return { source: 'netease', id: c.id, status: 'unavailable', message: 'no lyrics for this song' };
     const attempts: (() => LyricsData | null)[] = [];
-    if (nonEmpty(r.yrc?.lyric)) attempts.push(() => yrcParser.parse(r.yrc!.lyric!));
-    if (nonEmpty(r.lrc?.lyric)) attempts.push(() => lrcParser.parse(r.lrc!.lyric!));
+    // Translations are LRCs: `ytlrc` comes with the YRC, `tlyric` with the LRC. Either is matched by time.
+    if (nonEmpty(r.yrc?.lyric)) attempts.push(() => withTranslations(yrcParser.parse(r.yrc!.lyric!), r.ytlrc?.lyric || r.tlyric?.lyric));
+    if (nonEmpty(r.lrc?.lyric)) attempts.push(() => withTranslations(lrcParser.parse(r.lrc!.lyric!), r.tlyric?.lyric));
     return firstUsable('netease', c.id, track, attempts);
   },
 };
@@ -164,7 +168,7 @@ const netease: ProviderInfo = {
 const kugou: ProviderInfo = {
   id: 'kugou',
   name: 'KuGou Music',
-  description: '酷狗音樂. Word-synced KRC. No account needed.',
+  description: '酷狗音樂. Word-synced KRC, with Chinese translations when it has them. No account needed.',
   timing: 'word',
   search: searchWith(SEARCHER_BY_NAME.Kugou),
   async fetch(c, track, ctx) {

@@ -3,6 +3,8 @@
   import { PROVIDERS } from '../lib/lyrics/providers.ts';
   import type { Track } from '../lib/lyrics/types.ts';
   import type { Player } from '../lib/spotify/player.svelte.ts';
+  import { settings } from '../lib/settings.svelte.ts';
+  import { converter, hasChineseTranslation, loadConverter, withTraditionalTranslations } from '../lib/lyrics/traditional.ts';
   import { untrack } from 'svelte';
   import { fade, rise } from '../lib/motion.ts';
   import Icon from './Icon.svelte';
@@ -14,13 +16,41 @@
   const timed = $derived(result?.status === 'word' || result?.status === 'line');
   const nameOf = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
 
+  // Simplified → Traditional for the translations needs a dictionary that is
+  // loaded on first use. With the setting on it's fetched while the browser is
+  // idle, usually before the first lyrics arrive. Lyrics that come sooner are
+  // shown as sent and converted once it's there; if it can't be loaded at all
+  // (offline before it was ever used) they stay as sent.
+  let dict = $state<'idle' | 'ready' | 'failed'>(converter() ? 'ready' : 'idle');
+  const wanted = $derived(settings.data.translation && settings.data.traditional);
+  const raw = $derived(timed ? (result!.lyrics ?? null) : null);
+  const convert = $derived(wanted && dict === 'ready' && hasChineseTranslation(raw));
+  $effect(() => {
+    if (!wanted || dict !== 'idle') return;
+    const load = () =>
+      loadConverter().then(
+        () => (dict = 'ready'),
+        () => (dict = 'failed'),
+      );
+    // Needed right now, or only soon.
+    if (hasChineseTranslation(raw)) void load();
+    else if ('requestIdleCallback' in window) {
+      const id = requestIdleCallback(load, { timeout: 4000 });
+      return () => cancelIdleCallback(id);
+    } else {
+      const id = setTimeout(load, 1500);
+      return () => clearTimeout(id);
+    }
+  });
+
   // New lyrics: hand them to <am-lyrics> and put its clock where Spotify is.
-  // Only new lyrics may re-run this: assigning `lyrics` rebuilds the layout and
-  // snaps every line into place, which would cut off the lines' spring motion
-  // on every seek or poll. The position is read untracked for that reason.
+  // Only new lyrics (or a change in how they're shown) may re-run this:
+  // assigning `lyrics` rebuilds the layout and snaps every line into place,
+  // which would cut off the lines' spring motion on every seek or poll. The
+  // position is read untracked for that reason.
   $effect(() => {
     if (!el || !timed) return;
-    const lyrics = result!.lyrics ?? null;
+    const lyrics = convert && raw != null ? withTraditionalTranslations(raw, converter()!) : raw;
     const target = el;
     untrack(() => {
       target.lyrics = lyrics;
@@ -48,7 +78,7 @@
 
 {#if timed}
   {#key result}
-    <am-lyrics bind:this={el} class="am"></am-lyrics>
+    <am-lyrics bind:this={el} class="am" no-translation={settings.data.translation ? undefined : ''}></am-lyrics>
   {/key}
 {:else if result?.status === 'plain'}
   <div class="plain" in:rise={{ y: 16 }}>
