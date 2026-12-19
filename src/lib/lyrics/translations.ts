@@ -3,8 +3,8 @@
 //
 // A translation line belongs to the lyric line that starts at (nearly) the
 // same time. Word-synced lines (YRC, QRC) can start a little before or after
-// the LRC timestamp their translation was written against, so the nearest
-// line within `TOLERANCE_MS` wins, and each line takes one translation.
+// the LRC timestamp their translation was written against, so pairs within
+// `TOLERANCE_MS` are matched closest first, one translation per line.
 import type { LineInfo, LyricsData } from './lyricify/models/index.ts';
 import { parse as parseLrc } from './lyricify/parsers/lrc.ts';
 import { lineStart } from './convert.ts';
@@ -38,30 +38,34 @@ export function withTranslations(data: LyricsData, lrc: string | null | undefine
     .filter((x): x is { index: number; t: number } => x.t !== undefined)
     .sort((a, b) => a.t - b.t);
 
-  // Both lists are sorted, so the nearest source line for each target is found in one sweep.
-  const assigned = new Map<number, { text: string; d: number }>();
-  const takenBy = new Map<number, number>(); // source index → target index
-  let j = 0;
-  for (const target of targets) {
-    while (j + 1 < source.length && Math.abs(source[j + 1].t - target.t) <= Math.abs(source[j].t - target.t)) j++;
-    const d = Math.abs(source[j].t - target.t);
-    if (d > TOLERANCE_MS) continue;
-    // A translation goes to the closest line only (a repeated timestamp, or two short lines near one LRC line).
-    const prev = takenBy.get(j);
-    if (prev !== undefined) {
-      if (assigned.get(prev)!.d <= d) continue;
-      assigned.delete(prev);
-    }
-    takenBy.set(j, target.index);
-    assigned.set(target.index, { text: source[j].text, d });
+  // Every (translation, line) pair within the tolerance, closest first; a pair is taken when
+  // neither side is taken yet. So each translation goes to the closest line still free (a
+  // repeated timestamp, or two short lines near one LRC line), and one that loses its nearest
+  // line to a closer translation still gets the next one within reach. Both lists are sorted,
+  // so the pairs come from a window that slides along the lyrics.
+  const pairs: { s: number; t: number; d: number }[] = [];
+  let lo = 0;
+  source.forEach((src, si) => {
+    while (lo < targets.length && targets[lo].t < src.t - TOLERANCE_MS) lo++;
+    for (let ti = lo; ti < targets.length && targets[ti].t <= src.t + TOLERANCE_MS; ti++) pairs.push({ s: si, t: ti, d: Math.abs(targets[ti].t - src.t) });
+  });
+  pairs.sort((a, b) => a.d - b.d || a.s - b.s);
+  const assigned = new Map<number, string>(); // line index → translation
+  const usedSource = new Set<number>();
+  const usedTarget = new Set<number>();
+  for (const { s, t } of pairs) {
+    if (usedSource.has(s) || usedTarget.has(t)) continue;
+    usedSource.add(s);
+    usedTarget.add(t);
+    assigned.set(targets[t].index, source[s].text);
   }
   if (!assigned.size) return data;
 
   const lines = data.lines.map((line, i): LineInfo => {
-    const a = assigned.get(i);
+    const text = assigned.get(i);
     // Don't repeat the line itself (some services "translate" lines that are already in the target language).
-    if (!a || sameText(a.text, line)) return line;
-    return { ...line, translations: { ...line.translations, [lang]: a.text } };
+    if (!text || sameText(text, line)) return line;
+    return { ...line, translations: { ...line.translations, [lang]: text } };
   });
   return { ...data, lines };
 }

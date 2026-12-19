@@ -48,6 +48,15 @@ test('translations: one translation per line, given to the closest line', () => 
   assert.deepEqual(tr(withTranslations(d, '[00:01.25]乙')), [undefined, '乙']);
 });
 
+test('translations: a translation beaten to its nearest line still gets the next one in reach', () => {
+  // 乙 is nearest to both lines; it takes the closer one (1350), and 甲 still reaches 1200.
+  const d = data([
+    [1200, 'a'],
+    [1350, 'b'],
+  ]);
+  assert.deepEqual(tr(withTranslations(d, '[00:01.00]甲\n[00:01.30]乙')), ['甲', '乙']);
+});
+
 test('translations: placeholders, credits-only and malformed input change nothing', () => {
   const d = data([
     [1000, 'a'],
