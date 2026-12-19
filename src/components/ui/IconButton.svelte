@@ -5,7 +5,7 @@
   // The round, translucent button beside the song title (lyrics source,
   // settings) and on each lyric source in Settings. Lit while `pressed`.
   // Its size follows --icon-button-size (30px), so a parent can set it on any
-  // ancestor. (The transport buttons are <am-icon-button>, from synced-lyrics.)
+  // ancestor; the icon (`size` px at 30px) grows and shrinks with it. (The transport buttons are <am-icon-button>, from synced-lyrics.)
   type Props = Omit<HTMLButtonAttributes, 'class' | 'children'> & {
     icon: IconName;
     /** The accessible name: an icon alone has none. */
@@ -33,18 +33,19 @@
 <button
   class={['icon-button press', { cutout }]}
   style:--cutout={cutout}
-  style:--cutout-size="{size}px"
+  style:--glyph={size / 30}
   {type}
   aria-label={label}
   aria-pressed={pressed}
   aria-expanded={expanded}
   {...rest}
 >
-  {#if !cutout}<Icon name={icon} {size} {weight} />{/if}
+  {#if !cutout}<span class="glyph"><Icon name={icon} {size} {weight} /></span>{/if}
 </button>
 
 <style>
   .icon-button {
+    --cutout-size: calc(var(--icon-button-size, 30px) * var(--glyph));
     flex: none;
     width: var(--icon-button-size, 30px);
     height: var(--icon-button-size, 30px);
@@ -57,6 +58,13 @@
     color: #fff;
     cursor: pointer;
     mix-blend-mode: plus-lighter;
+  }
+  .glyph {
+    display: grid;
+  }
+  .glyph :global(svg) {
+    width: var(--cutout-size);
+    height: var(--cutout-size);
   }
   .icon-button:hover {
     background: var(--glass-strong);

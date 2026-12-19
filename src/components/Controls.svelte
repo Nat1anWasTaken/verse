@@ -38,9 +38,10 @@
 </div>
 
 <style>
+  /* Lengths are the phone's pt in --am-unit (1px on the phone), which also sizes the bar and the buttons. */
   .wrap {
     display: grid;
-    gap: 6px;
+    gap: var(--controls-gap, 6px);
   }
   .bar {
     width: 100%;
@@ -49,9 +50,9 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    /* The phone puts forward/backward 107.9 pt either side of play/pause. */
-    gap: clamp(28px, 12vw, 46px);
+    /* The phone puts forward/backward 107.9 pt either side of play/pause (61.6 pt buttons). */
+    gap: var(--transport-gap, min(12vw, calc(46.3 * var(--am-unit, 1px))));
     /* The phone leaves ~88 pt between the bar and the buttons' centres. */
-    padding-top: clamp(6px, 2.6dvh, 22px);
+    padding-top: var(--transport-top, clamp(6px, 2.6dvh, calc(22 * var(--am-unit, 1px))));
   }
 </style>
