@@ -57,7 +57,7 @@ Most lyric services send no CORS headers, and some need headers a web page may n
 
 ## Lyrics sources
 
-Sources are tried in the order set in **Settings**, which also lets you turn sources off. The first strong match with word timing wins; set "any synced" to stop at line timing instead. All sources are searched at once, but results are accepted in your order. **Choose a source** (the quote button) to pick one for a single song.
+Sources are tried in the order set in **Settings**, which also lets you turn sources off. The first strong match with word timing wins; set "any synced" to stop at line timing instead. Settings → Translations → **Translated** also asks for line translations: a strong match without one is then kept only as a fallback, and among fallbacks a translation outranks timing (but never a stronger match). All sources are searched at once, but results are accepted in your order. **Choose a source** (the quote button) to pick one for a single song.
 
 | Source | Timing | Translations | Needs |
 | --- | --- | --- | --- |

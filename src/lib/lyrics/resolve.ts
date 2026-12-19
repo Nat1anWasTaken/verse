@@ -11,6 +11,11 @@
 // the user's order, so a fast low-priority source never beats a slower
 // higher-priority one that delivers what was asked. Once a result is
 // accepted, the rest are cancelled.
+//
+// One addition: with `translations`, "what was asked" also means lyrics that
+// came with line translations, so a strong match without them is only kept as
+// a fallback, the way line timing is when word timing is preferred.
+import { hasTranslation } from './chinese.ts';
 import { createHttp, type Transport } from './http.ts';
 import { MatchType } from './lyricify/models/index.ts';
 import type { ProviderInfo } from './providers.ts';
@@ -22,6 +27,8 @@ export interface ResolveOptions {
   storeOf: (id: string) => Store;
   transport: Transport;
   preferred: 'word' | 'line';
+  /** Keep looking for lyrics with line translations; those without are kept as a fallback. */
+  translations?: boolean;
   /** Candidates below this are not fetched. */
   minimumMatch?: number;
   /** At or above this a match is "strong". */
@@ -41,13 +48,21 @@ export interface Resolution {
 
 const RANK: Partial<Record<Status, number>> = { word: 3, line: 2, plain: 1 };
 const usable = (r: Result) => r.status === 'word' || r.status === 'line' || r.status === 'plain';
-const meets = (r: Result, preferred: 'word' | 'line') => (RANK[r.status] ?? 0) >= RANK[preferred]!;
+type Wants = Pick<ResolveOptions, 'preferred' | 'translations'>;
+const translated = (r: Result) => hasTranslation(r.lyrics);
+/** Has what was asked for: the preferred timing, and a translation when one is wanted. */
+const satisfies = (r: Result, w: Wants) => (RANK[r.status] ?? 0) >= RANK[w.preferred]! && (!w.translations || translated(r));
 
-/** Better fallback: stronger match first, then better timing, then earlier provider (stable sort). */
-function better(a: Result | undefined, b: Result, strong: number): Result {
+/**
+ * Better fallback: stronger match first, then (when wanted) having a translation,
+ * then better timing, then earlier provider (stable sort). A wrong recording never
+ * wins on a translation; among right ones, asking for translations outranks timing.
+ */
+function better(a: Result | undefined, b: Result, strong: number, w: Wants): Result {
   if (!a) return b;
   const tier = (r: Result) => ((r.match ?? 0) >= strong ? 2 : 1);
   if (tier(b) !== tier(a)) return tier(b) > tier(a) ? b : a;
+  if (w.translations && translated(a) !== translated(b)) return translated(b) ? b : a;
   if ((RANK[b.status] ?? 0) !== (RANK[a.status] ?? 0)) return (RANK[b.status] ?? 0) > (RANK[a.status] ?? 0) ? b : a;
   return a;
 }
@@ -58,7 +73,7 @@ function failure(source: string, e: unknown): Result {
 }
 
 /** One provider's best answer for the track. */
-export async function runProvider(p: ProviderInfo, track: Track, ctx: Context, o: Pick<ResolveOptions, 'preferred' | 'minimumMatch' | 'strongMatch'>): Promise<Result> {
+export async function runProvider(p: ProviderInfo, track: Track, ctx: Context, o: Pick<ResolveOptions, 'preferred' | 'translations' | 'minimumMatch' | 'strongMatch'>): Promise<Result> {
   const minimum = o.minimumMatch ?? MatchType.Medium;
   const strong = o.strongMatch ?? MatchType.High;
   let fail: Result = { source: p.id, status: 'no_match' };
@@ -96,8 +111,8 @@ export async function runProvider(p: ProviderInfo, track: Track, ctx: Context, o
     const isStrong = (c.matchType ?? 0) >= strong;
     if (r.status === 'instrumental' && isStrong) return r;
     if (usable(r)) {
-      if (isStrong && meets(r, o.preferred)) return r;
-      best = better(best, r, strong);
+      if (isStrong && satisfies(r, o)) return r;
+      best = better(best, r, strong, o);
     } else fail = r;
   }
   return best ?? fail;
@@ -119,8 +134,10 @@ export async function resolve(track: Track, o: ResolveOptions): Promise<Resoluti
   const tasks = active.map((p) => {
     const ctx: Context = { http, signal, config: o.configOf(p.id), store: o.storeOf(p.id), spotifyUser: o.spotifyUser };
     const run = runProvider(p, track, ctx, o).catch((e): Result => failure(p.id, e));
-    const timer = new Promise<Result>((r) => setTimeout(() => r({ source: p.id, status: 'transport_error', message: 'timed out' }), timeout));
-    return Promise.race([run, timer]).then((r) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<Result>((r) => (timer = setTimeout(() => r({ source: p.id, status: 'transport_error', message: 'timed out' }), timeout)));
+    return Promise.race([run, timedOut]).then((r) => {
+      clearTimeout(timer);
       o.onResult?.(r);
       return r;
     });
@@ -133,8 +150,8 @@ export async function resolve(track: Track, o: ResolveOptions): Promise<Resoluti
       if (outer.aborted) throw outer.reason;
       attempts.push(r);
       const isStrong = (r.match ?? 0) >= strong;
-      if ((r.status === 'instrumental' && isStrong) || (usable(r) && isStrong && meets(r, o.preferred))) return { result: r, attempts };
-      if (usable(r)) fallback = better(fallback, r, strong);
+      if ((r.status === 'instrumental' && isStrong) || (usable(r) && isStrong && satisfies(r, o))) return { result: r, attempts };
+      if (usable(r)) fallback = better(fallback, r, strong, o);
     }
   } finally {
     controller.abort();
