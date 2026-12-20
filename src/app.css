@@ -1,6 +1,28 @@
+/*
+ * Curly quotes and the ellipsis are East Asian "ambiguous width": a CJK font
+ * draws them full width, so off Apple platforms (no SF, no 'Noto Sans') a
+ * Latin line that falls through to 'Noto Sans TC' reads "I’  m". This face
+ * covers only those characters, from whichever Latin system font is there,
+ * and sits ahead of the CJK fonts. Apple platforms never reach it.
+ */
+@font-face {
+  font-family: 'Latin Punctuation';
+  src: local('Segoe UI'), local('SegoeUI'), local('Roboto'), local('Noto Sans'), local('NotoSans-Regular'), local('Helvetica Neue'), local('Arial'),
+    local('Liberation Sans'), local('DejaVu Sans');
+  font-weight: 100 549;
+  unicode-range: U+2018-201F, U+2026;
+}
+@font-face {
+  font-family: 'Latin Punctuation';
+  src: local('Segoe UI Bold'), local('SegoeUI-Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Noto Sans Bold'), local('NotoSans-Bold'),
+    local('Helvetica Neue Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('DejaVu Sans Bold');
+  font-weight: 550 900;
+  unicode-range: U+2018-201F, U+2026;
+}
+
 :root {
   color-scheme: dark;
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', 'PingFang TC', 'PingFang SC', 'Hiragino Sans', 'Noto Sans', 'Noto Sans TC',
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', 'Latin Punctuation', 'PingFang TC', 'PingFang SC', 'Hiragino Sans', 'Noto Sans', 'Noto Sans TC',
     'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR', system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', var(--font);
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
