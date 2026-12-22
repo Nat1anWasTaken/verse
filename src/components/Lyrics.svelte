@@ -15,6 +15,8 @@
   let el = $state<(HTMLElement & { lyrics: unknown; syncTime(t: number, playing?: boolean): void }) | undefined>();
   const result = $derived(controller.result);
   const timed = $derived(result?.status === 'word' || result?.status === 'line');
+  const cursorSheet = new CSSStyleSheet();
+  cursorSheet.replaceSync('.aml-line { cursor: var(--lyrics-cursor, default); }');
   const nameOf = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
 
   // Converting the translations (Simplified ⇄ Traditional) needs a dictionary
@@ -80,6 +82,17 @@
   $effect(() => {
     const a = player.anchor;
     if (el && timed) el.syncTime(player.position() / 1000, a.playing);
+  });
+
+  // The lines set `cursor: default` inside the shadow root, which beats a
+  // `cursor: none` inherited from the idle screen. A custom property does cross
+  // the shadow boundary, so the lines read their cursor from --lyrics-cursor
+  // (NowPlaying sets it while idle). Adopted sheets cascade after the
+  // element's own <style>s, so this wins at equal specificity.
+  $effect(() => {
+    const root = el?.shadowRoot;
+    if (!root || root.adoptedStyleSheets.includes(cursorSheet)) return;
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, cursorSheet];
   });
 
   // Tapping a line seeks Spotify there.

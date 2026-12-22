@@ -419,8 +419,11 @@
         opacity 0.35s ease 0.1s,
         visibility 0s;
     }
+    /* --lyrics-cursor reaches the lyric lines inside <am-lyrics>' shadow root,
+       which set their own cursor and so don't inherit this one (see Lyrics). */
     .screen.idle {
       cursor: none;
+      --lyrics-cursor: none;
     }
     .screen.idle .art,
     .screen.idle h1,
