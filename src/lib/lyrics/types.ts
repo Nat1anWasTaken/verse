@@ -43,6 +43,8 @@ export interface Result {
   text?: string;
   /** How sure we are this is the right recording: a Lyricify `MatchType` (100 = perfect). */
   match?: number;
+  /** Trusted to be the right recording although `match` is below a strong one (see trust.ts). */
+  trusted?: boolean;
   /** Who supplied the lyrics, when the service says (e.g. Spotify's "Musixmatch"). */
   attribution?: string;
   message?: string;

@@ -3,6 +3,8 @@ import type { Script } from './lyrics/chinese.ts';
 import { PROVIDERS, type ProviderInfo } from './lyrics/providers.ts';
 
 const KEY = 'verse.settings';
+/** Version of the lyric selection rules: lyrics cached under older ones are looked up again, except pinned ones. */
+const SELECTION = 2;
 
 export type Timing = 'word' | 'line';
 
@@ -92,10 +94,9 @@ class Settings {
     return this.data.translation && this.data.preferTranslations;
   }
 
-  /** A string that changes whenever lyric selection would, for cache keys. */
+  /** A string that changes whenever lyric selection would, for cache keys. Raise `SELECTION` when the rules in resolve.ts change. */
   get signature(): string {
-    // The translation preference is added only when on, so lyrics cached before it existed stay valid.
-    return JSON.stringify([this.providers.map((p) => p.id), this.data.preferred, ...(this.wantsTranslations ? ['translations'] : [])]);
+    return JSON.stringify([SELECTION, this.providers.map((p) => p.id), this.data.preferred, ...(this.wantsTranslations ? ['translations'] : [])]);
   }
 
   configOf(id: string): Record<string, string> {

@@ -84,7 +84,7 @@ The selection follows Lyricify Mobile 1.6.2. For each source:
 1. Use an ID the track already carries, if that's enough: Spotify ID or ISRC.
 2. Otherwise search with title, artists and album, then rank the hits with Lyricify's matcher (title, artists, album and duration, with Traditional/Simplified Chinese folded together).
 3. Fetch up to three distinct candidates that match at least *Medium*.
-4. Return a *High* match that has the preferred timing; otherwise keep the best fallback. A correct recording with line timing beats a wrong one with word timing.
+4. Return a *High* match that has the preferred timing (a hit whose artist is only spelled differently, such as Kenshi Yonezu / 米津玄師, counts as one when title, album and duration agree); otherwise keep the best fallback. A correct recording with line timing beats a wrong one with word timing.
 
 Credit lines (`作词 : …`) and "Title - Artist" header lines are removed. Spotify's release suffixes ("- Remastered 2011") are stripped before searching.
 

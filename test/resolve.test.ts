@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from '../src/lib/lyrics/resolve.ts';
 import { memoryStore } from '../src/lib/lyrics/store.ts';
-import type { ProviderInfo } from '../src/lib/lyrics/providers.ts';
-import type { Result, Sync } from '../src/lib/lyrics/types.ts';
+import { type ProviderInfo, PROVIDERS, toMetadata } from '../src/lib/lyrics/providers.ts';
+import type { SearchResult } from '../src/lib/lyrics/lyricify/models/index.ts';
+import { compareTrack } from '../src/lib/lyrics/lyricify/searchers/helpers/compare.ts';
+import type { Result, Sync, Track } from '../src/lib/lyrics/types.ts';
 
 const track = { title: 'Song', artists: ['Artist'], durationMs: 200_000 };
 const line = (text: string, translation?: string) => ({ startTime: 1, endTime: 2, text, syllables: [{ text, startTime: 1, endTime: 2 }], ...(translation ? { translation } : {}) });
@@ -14,8 +16,27 @@ function source(id: string, status: Sync, translated: boolean, { delay = 0, matc
   return { id, name: id, lookup: () => new Promise((r) => setTimeout(() => r(result), delay)) } as ProviderInfo;
 }
 
-const run = (providers: ProviderInfo[], o: { translations?: boolean; preferred?: 'word' | 'line' } = {}) =>
-  resolve(track, {
+/** A source that finds `hits` by searching; each hit's `data` is the result its lyrics give. */
+function searching(id: string, hits: (Partial<SearchResult> & { data: { status: Sync; translated?: boolean } })[], meta = toMetadata(lemon)): ProviderInfo {
+  return {
+    id,
+    name: id,
+    search: async () =>
+      hits
+        .map((h, i) => ({ searcher: 'Netease', id: `${id}${i}`, title: '', artists: [], ...h }) as SearchResult)
+        .map((h) => ({ ...h, matchType: compareTrack(meta, h) }))
+        .sort((a, b) => b.matchType - a.matchType),
+    fetch: async (c) => {
+      const d = c.data as { status: Sync; translated?: boolean };
+      return { source: id, id: c.id, status: d.status, lyrics: { lines: [line('hello', d.translated ? '你好' : undefined)] } as any };
+    },
+  };
+}
+const lemon = { title: 'Lemon', artists: ['Kenshi Yonezu'], album: 'STRAY SHEEP', durationMs: 255_500 };
+const best = { status: 'word', translated: true } as const;
+
+const run = (providers: ProviderInfo[], o: { translations?: boolean; preferred?: 'word' | 'line'; track?: Track } = {}) =>
+  resolve(o.track ?? track, {
     providers,
     configOf: () => ({}),
     storeOf: () => memoryStore(),
@@ -52,4 +73,44 @@ test('resolve: Apple Music TTML counts as translated when it has a translation w
   const ttml = '<tt><head><metadata><translations><translation xml:lang="zh-Hant"><text for="L1">你好</text></translation></translations></metadata></head><body/></tt>';
   const am = { id: 'am', name: 'am', lookup: async () => ({ source: 'am', status: 'word', match: 100, lyrics: ttml }) } as ProviderInfo;
   assert.equal(await run([source('plain', 'word', false), am], { translations: true }), 'am');
+});
+
+const wants = { translations: true, track: lemon };
+const spotifySpelling = searching('exact', [{ title: 'Lemon', artists: ['Kenshi Yonezu'], album: 'STRAY SHEEP', durationMs: 255_500, data: { status: 'line' } }]);
+
+test('resolve: an artist spelled in another script does not lose to a later, worse source', async () => {
+  const a = searching('a', [{ title: 'Lemon', artists: ['米津玄師'], album: 'STRAY SHEEP', durationMs: 255_883, data: best }]);
+  assert.equal(await run([a, spotifySpelling], wants), 'a');
+});
+
+test('resolve: another song from the same album is not trusted', async () => {
+  const a = searching('a', [{ title: '感電', artists: ['Kenshi Yonezu'], album: 'STRAY SHEEP', durationMs: 255_883, data: best }]);
+  assert.equal(await run([a, spotifySpelling], wants), 'exact');
+});
+
+test('resolve: a cover under another Latin name is not trusted', async () => {
+  const a = searching('a', [{ title: 'Lemon', artists: ['Somebody Else'], album: 'STRAY SHEEP', durationMs: 255_883, data: best }]);
+  assert.equal(await run([a, spotifySpelling], wants), 'exact');
+});
+
+test("resolve: within a source, the artist's own recording beats a better-timed cover", async () => {
+  const both = searching('a', [
+    { id: 'own', title: 'Lemon', artists: ['Kenshi Yonezu'], album: 'STRAY SHEEP', durationMs: 255_500, data: { status: 'line' } },
+    { id: 'cover', title: 'Lemon', artists: ['翻唱歌手'], album: 'STRAY SHEEP', durationMs: 255_883, data: best },
+  ]);
+  const r = await resolve(lemon, { providers: [both], configOf: () => ({}), storeOf: () => memoryStore(), transport: () => Promise.reject(new Error('no network')), preferred: 'word', translations: true });
+  assert.equal(r.result.id, 'own');
+});
+
+test('resolve: lyrics the Lyricify server finds by Spotify ID are a strong match', async () => {
+  const lyricify = PROVIDERS.find((p) => p.id === 'lyricify')!;
+  const body = JSON.stringify({ BasicLyrics: { Text: '[00:01.00]hello there\n[00:05.00]second line here\n[00:09.00]third line here' } });
+  const r = await resolve({ ...track, spotifyId: 'abc' }, {
+    providers: [lyricify, source('later', 'line', false)],
+    configOf: () => ({ username: 'u' }),
+    storeOf: () => memoryStore(),
+    transport: async () => new Response(body),
+    preferred: 'line',
+  });
+  assert.equal(r.result.source, 'lyricify');
 });
