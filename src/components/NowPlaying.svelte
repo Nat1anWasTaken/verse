@@ -15,8 +15,11 @@
   import { rise } from '../lib/motion.ts';
   import { watchIdle } from 'synced-lyrics';
 
-  /** `locked` (`?lock`): a display only. Always idle, no controls or cursor, and no input does anything. */
-  let { onlogout, player: given, locked = false }: { onlogout: () => void; player?: Player; locked?: boolean } = $props();
+  /**
+   * `locked` (`?lock`): a display only. Always idle, no controls or cursor, and no input does anything.
+   * `still` (`?still`): the background holds still, which saves most of the GPU work. Covers still crossfade.
+   */
+  let { onlogout, player: given, locked = false, still = false }: { onlogout: () => void; player?: Player; locked?: boolean; still?: boolean } = $props();
 
   const player = untrack(() => given) ?? new Player();
   const lyrics = new LyricsController();
@@ -114,7 +117,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<am-lyrics-background class="bg" src={np?.coverUrl ?? '/icons/backdrop.png'} inert={locked}>
+<am-lyrics-background class="bg" src={np?.coverUrl ?? '/icons/backdrop.png'} paused={still ? '' : undefined} inert={locked}>
   {#if np}
     <div class={['screen', { idle: locked || (idle && panel === 'lyrics'), locked }]} style:--idle-shift="{idleShift}px" bind:this={screen}>
       <div class="art" class:paused={!player.anchor.playing}>

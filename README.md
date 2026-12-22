@@ -10,6 +10,8 @@ Try it without a Spotify account at `/?demo`.
 
 Add `?lock` for a display nobody should touch (a TV, a stream overlay): the screen stays idle, with the controls and cursor hidden, and ignores mouse, touch and keyboard. Log in as usual first if asked; the lock starts once you are in. It combines with the demo: `/?demo&lock`. Remove the parameter to unlock.
 
+Add `?still` to stop the background moving, which saves most of the GPU work on a battery or a slow device. Lyrics still move, and the background still crossfades between songs. It combines with the others: `/?lock&still`.
+
 ## Stack
 
 Svelte 5 and Vite, with [`synced-lyrics`](https://www.npmjs.com/package/synced-lyrics) for the lyrics, background, artwork, progress bar and transport buttons. No router, no CSS framework, no service-worker toolkit. The only server code is a small lyrics proxy (`server/proxy.js`, no dependencies).

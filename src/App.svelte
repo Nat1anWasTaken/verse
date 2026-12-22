@@ -25,10 +25,10 @@
 </script>
 
 {#if demo}
-  <NowPlaying locked={hasParam('lock')} player={new DemoPlayer()} onlogout={() => location.assign('/')} />
+  <NowPlaying locked={hasParam('lock')} still={hasParam('still')} player={new DemoPlayer()} onlogout={() => location.assign('/')} />
 {:else if ready}
   {#if loggedIn}
-    <NowPlaying locked={hasParam('lock')} onlogout={signOut} />
+    <NowPlaying locked={hasParam('lock')} still={hasParam('still')} onlogout={signOut} />
   {:else}
     <Login error={loginError} />
   {/if}
