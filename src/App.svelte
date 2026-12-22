@@ -5,7 +5,8 @@
   import { handleRedirect, isLoggedIn, logout } from './lib/spotify/auth.ts';
   import { DemoPlayer } from './lib/spotify/demo.svelte.ts';
 
-  const demo = new URLSearchParams(location.search).has('demo');
+  const hasParam = (name: string) => new URLSearchParams(location.search).has(name);
+  const demo = hasParam('demo');
 
   let ready = $state(false);
   let loggedIn = $state(false);
@@ -24,10 +25,10 @@
 </script>
 
 {#if demo}
-  <NowPlaying player={new DemoPlayer()} onlogout={() => location.assign('/')} />
+  <NowPlaying locked={hasParam('lock')} player={new DemoPlayer()} onlogout={() => location.assign('/')} />
 {:else if ready}
   {#if loggedIn}
-    <NowPlaying onlogout={signOut} />
+    <NowPlaying locked={hasParam('lock')} onlogout={signOut} />
   {:else}
     <Login error={loginError} />
   {/if}

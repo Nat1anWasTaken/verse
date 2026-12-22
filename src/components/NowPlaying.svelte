@@ -15,7 +15,8 @@
   import { rise } from '../lib/motion.ts';
   import { watchIdle } from 'synced-lyrics';
 
-  let { onlogout, player: given }: { onlogout: () => void; player?: Player } = $props();
+  /** `locked` (`?lock`): a display only. Always idle, no controls or cursor, and no input does anything. */
+  let { onlogout, player: given, locked = false }: { onlogout: () => void; player?: Player; locked?: boolean } = $props();
 
   const player = untrack(() => given) ?? new Player();
   const lyrics = new LyricsController();
@@ -48,7 +49,7 @@
   let idle = $state(false);
   let idleShift = $state(0);
   $effect(() => {
-    if (!screen) return;
+    if (!screen || locked) return;
     const watcher = watchIdle(screen, { attribute: null, onChange: (v) => (idle = v) });
     return () => {
       watcher.stop();
@@ -90,6 +91,7 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    if (locked) return;
     if (e.key === 'Escape' && panel !== 'lyrics') {
       panel = 'lyrics';
       return;
@@ -112,9 +114,9 @@
 
 <svelte:window onkeydown={onKey} />
 
-<am-lyrics-background class="bg" src={np?.coverUrl ?? '/icons/backdrop.png'}>
+<am-lyrics-background class="bg" src={np?.coverUrl ?? '/icons/backdrop.png'} inert={locked}>
   {#if np}
-    <div class={['screen', { idle: idle && panel === 'lyrics' }]} style:--idle-shift="{idleShift}px" bind:this={screen}>
+    <div class={['screen', { idle: locked || (idle && panel === 'lyrics'), locked }]} style:--idle-shift="{idleShift}px" bind:this={screen}>
       <div class="art" class:paused={!player.anchor.playing}>
         <am-cover src={np.coverUrl} alt={np.albumName} loading="eager" crossorigin="anonymous"></am-cover>
       </div>
@@ -158,8 +160,8 @@
       {#if player.loaded}
         <div class="placeholder" in:rise={{ y: 16 }}><Icon name="note" size={56} weight={1.6} /></div>
         <h1 in:rise={{ delay: 60 }}>Not Playing</h1>
-        <p in:rise={{ delay: 100 }}>Start something on Spotify, on any device{devices?.length ? ', or choose one here' : ''}.</p>
-        {#if devices?.length}
+        <p in:rise={{ delay: 100 }}>Start something on Spotify, on any device{devices?.length && !locked ? ', or choose one here' : ''}.</p>
+        {#if devices?.length && !locked}
           <div class="devices" in:rise={{ delay: 150 }}>
             <h2>Play On</h2>
             <ul>
@@ -179,7 +181,7 @@
           </div>
         {/if}
         {#if player.error}<p class="error" transition:rise>{player.error}</p>{/if}
-        <div class="settings-link" in:rise={{ delay: 200 }}><Button onclick={() => (panel = 'settings')}>Settings</Button></div>
+        {#if !locked}<div class="settings-link" in:rise={{ delay: 200 }}><Button onclick={() => (panel = 'settings')}>Settings</Button></div>{/if}
       {:else}
         <div class="connecting" in:rise>
           <Spinner size={22} />
@@ -189,12 +191,21 @@
     </div>
   {/if}
 </am-lyrics-background>
+<!-- Inert content is skipped by hit testing, so the hidden cursor has to come from something over it. -->
+{#if locked}<div class="lock"></div>{/if}
 
 <style>
   .bg {
     position: fixed;
     inset: 0;
     display: block;
+  }
+
+  .lock {
+    position: fixed;
+    inset: 0;
+    cursor: none;
+    touch-action: none;
   }
 
   /* Mobile: cover and title on top, lyrics in the middle, controls at the bottom.
@@ -314,6 +325,18 @@
     font-size: 13px;
     line-height: 1.35;
     color: #ffb4a8;
+  }
+
+  .screen.locked :global(.retry) {
+    display: none;
+  }
+  /* Locked: idle only exists in the desktop layout, which keeps the controls'
+     room. Here they go altogether, and the title and lyrics take it. */
+  @media not ((min-width: 820px) and (orientation: landscape)) {
+    .screen.locked .actions,
+    .screen.locked .controls :global(.wrap) {
+      display: none;
+    }
   }
 
   /* Desktop: Apple Music's full-screen layout, measured at 1920 × 1080. A

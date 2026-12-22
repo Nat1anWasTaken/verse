@@ -5,6 +5,7 @@ const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const SCOPES = ['user-read-playback-state', 'user-modify-playback-state', 'user-read-currently-playing', 'user-read-private'];
 const KEY = 'verse.spotify.auth';
 const VERIFIER = 'verse.spotify.verifier';
+const RETURN_QUERY = 'verse.spotify.returnQuery';
 const CLIENT_ID = 'verse.spotify.clientId';
 
 interface Tokens {
@@ -50,6 +51,7 @@ export async function login() {
   if (!clientId) throw new Error('Set a Spotify client ID first');
   const verifier = randomString(64);
   sessionStorage.setItem(VERIFIER, verifier);
+  sessionStorage.setItem(RETURN_QUERY, location.search);
   const params = new URLSearchParams({
     client_id: clientId,
     response_type: 'code',
@@ -84,7 +86,9 @@ export async function handleRedirect(): Promise<string | null> {
   const code = params.get('code');
   const error = params.get('error');
   if (!code && !error) return null;
-  history.replaceState(null, '', redirectUri());
+  // Spotify only returns to the bare redirect URI: put back the options (?lock) login started with.
+  history.replaceState(null, '', redirectUri() + (sessionStorage.getItem(RETURN_QUERY) ?? ''));
+  sessionStorage.removeItem(RETURN_QUERY);
   if (error) return error === 'access_denied' ? 'Spotify login was cancelled.' : error;
   const verifier = sessionStorage.getItem(VERIFIER);
   sessionStorage.removeItem(VERIFIER);
