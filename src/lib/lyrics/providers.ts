@@ -225,7 +225,7 @@ const spotify: ProviderInfo = {
     const raw = await spotifyApi.getLyrics(ctx, track.spotifyId);
     const json = parseJson<any>(raw);
     const r = fromData('spotify', track.spotifyId, spotifyParser.parse(raw), track, json?.lyrics?.providerDisplayName);
-    return { ...r, match: 1 };
+    return { ...r, match: MatchType.Perfect };
   },
   search: searchWith(SEARCHER_BY_NAME.Spotify),
   async fetch(c, track, ctx) {
@@ -296,7 +296,7 @@ const lyricifyServer: ProviderInfo = {
     } else return null;
     const res = await ctx.http.json<any>(`https://api.lyricify.app/lyrics/get/mobile/new?${params}`);
     if (!res) return null;
-    if (prop(res, 'IsInstrumental') === true) return { source: 'lyricify', status: 'instrumental', match: 1 };
+    if (prop(res, 'IsInstrumental') === true) return { source: 'lyricify', status: 'instrumental', match: MatchType.Perfect };
     const basic = prop(res, 'BasicLyrics');
     const text: string | undefined = prop(basic, 'Text') ?? prop(res, 'Text');
     // No text: continue with the other providers.
@@ -304,7 +304,7 @@ const lyricifyServer: ProviderInfo = {
     const data = parseHelper.parseLyrics(text);
     const r = fromData('lyricify', track.spotifyId ?? track.spotifyUri ?? '', data, track);
     // A format this client can't read is a recoverable failure, not "no lyrics".
-    return r.status === 'parse_error' ? null : { ...r, match: 1 };
+    return r.status === 'parse_error' ? null : { ...r, match: MatchType.Perfect };
   },
 };
 

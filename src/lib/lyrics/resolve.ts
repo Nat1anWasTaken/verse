@@ -15,10 +15,15 @@
 // One addition: with `translations`, "what was asked" also means lyrics that
 // came with line translations, so a strong match without them is only kept as
 // a fallback, the way line timing is when word timing is preferred.
+//
+// Another: a hit whose artist is only spelled differently counts as strong
+// when its other fields agree (trust.ts), so that it isn't passed over for a
+// later source with worse lyrics but the same spelling.
 import { hasTranslation } from './chinese.ts';
 import { createHttp, type Transport } from './http.ts';
 import { MatchType } from './lyricify/models/index.ts';
-import type { ProviderInfo } from './providers.ts';
+import { type ProviderInfo, toMetadata } from './providers.ts';
+import { sameRecording } from './trust.ts';
 import { type Context, ProviderError, type Result, type Status, type Store, type Track } from './types.ts';
 
 export interface ResolveOptions {
@@ -49,6 +54,8 @@ export interface Resolution {
 const RANK: Partial<Record<Status, number>> = { word: 3, line: 2, plain: 1 };
 const usable = (r: Result) => r.status === 'word' || r.status === 'line' || r.status === 'plain';
 type Wants = Pick<ResolveOptions, 'preferred' | 'translations'>;
+/** Surely the right recording: a strong match, or a trusted one. */
+const sure = (r: Result, strong: number) => !!r.trusted || (r.match ?? 0) >= strong;
 const translated = (r: Result) => hasTranslation(r.lyrics);
 /** Has what was asked for: the preferred timing, and a translation when one is wanted. */
 const satisfies = (r: Result, w: Wants) => (RANK[r.status] ?? 0) >= RANK[w.preferred]! && (!w.translations || translated(r));
@@ -60,7 +67,7 @@ const satisfies = (r: Result, w: Wants) => (RANK[r.status] ?? 0) >= RANK[w.prefe
  */
 function better(a: Result | undefined, b: Result, strong: number, w: Wants): Result {
   if (!a) return b;
-  const tier = (r: Result) => ((r.match ?? 0) >= strong ? 2 : 1);
+  const tier = (r: Result) => (sure(r, strong) ? 2 : 1);
   if (tier(b) !== tier(a)) return tier(b) > tier(a) ? b : a;
   if (w.translations && translated(a) !== translated(b)) return translated(b) ? b : a;
   if ((RANK[b.status] ?? 0) !== (RANK[a.status] ?? 0)) return (RANK[b.status] ?? 0) > (RANK[a.status] ?? 0) ? b : a;
@@ -98,17 +105,22 @@ export async function runProvider(p: ProviderInfo, track: Track, ctx: Context, o
   const seen = new Set<string>();
   const eligible = hits.filter((h) => (h.matchType ?? MatchType.NoMatch) >= minimum && !seen.has(h.id) && seen.add(h.id)).slice(0, 3);
   if (!eligible.length) return { source: p.id, status: 'no_match', message: hits.length ? 'no candidate matched well enough' : 'no search results' };
+  // Trust stands in for a strong match only when this source has none: next to
+  // the artist's own recording, a hit under another name is a cover.
+  const exact = eligible.some((h) => (h.matchType ?? 0) >= strong);
+  const meta = toMetadata(track);
   let best: Result | undefined;
   for (const c of eligible) {
+    const trusted = !exact && sameRecording(meta, c);
     let r: Result;
     try {
-      r = { ...(await p.fetch(c, track, ctx)), source: p.id, match: c.matchType };
+      r = { ...(await p.fetch(c, track, ctx)), source: p.id, match: c.matchType, ...(trusted ? { trusted } : {}) };
     } catch (e) {
       if (ctx.signal.aborted) throw e;
       fail = failure(p.id, e);
       continue;
     }
-    const isStrong = (c.matchType ?? 0) >= strong;
+    const isStrong = sure(r, strong);
     if (r.status === 'instrumental' && isStrong) return r;
     if (usable(r)) {
       if (isStrong && satisfies(r, o)) return r;
@@ -149,7 +161,7 @@ export async function resolve(track: Track, o: ResolveOptions): Promise<Resoluti
       const r = await task;
       if (outer.aborted) throw outer.reason;
       attempts.push(r);
-      const isStrong = (r.match ?? 0) >= strong;
+      const isStrong = sure(r, strong);
       if ((r.status === 'instrumental' && isStrong) || (usable(r) && isStrong && satisfies(r, o))) return { result: r, attempts };
       if (usable(r)) fallback = better(fallback, r, strong, o);
     }
